@@ -1,0 +1,320 @@
+
+@import "tailwindcss";
+
+/* ==========================================
+   BRAND DESIGN SYSTEM
+========================================== */
+
+@layer base {
+  :root {
+    font-family: var(--font-lato), system-ui, sans-serif;
+
+    /* --------------------------------------
+       BRAND COLOURS
+    -------------------------------------- */
+
+    --brand-navy: #0F172A;
+    --brand-navy-deep: #111C36;
+    --brand-teal: #5FB3A2;
+
+    /* --------------------------------------
+       PAGE BACKGROUNDS
+    -------------------------------------- */
+
+    --color-bg: #F8F7F4;
+    --color-bg-alt: #F4F2EE;
+    --color-bg-white: #FFFFFF;
+
+    /* --------------------------------------
+       TYPOGRAPHY
+    -------------------------------------- */
+
+    --color-fg: #0F172A;
+    --color-text-primary: #0F172A;
+    --color-text-secondary: #667085;
+    --color-text-muted: #98A2B3;
+
+    /* --------------------------------------
+       SURFACES
+    -------------------------------------- */
+
+    --color-surface: #FFFFFF;
+    --color-surface-soft: #F4F2EE;
+    --color-surface-border: #E9E6E0;
+    --color-surface-hover: #F9F8F6;
+
+    /* --------------------------------------
+       BRAND INTERACTION
+    -------------------------------------- */
+
+    --color-accent: #5FB3A2;
+    --color-accent-hover: #4C9F8E;
+    --color-accent-soft: #EAF4F1;
+
+    /* --------------------------------------
+       NAVIGATION
+    -------------------------------------- */
+
+    --color-nav-bg: #FFFFFF;
+    --color-nav-text: #667085;
+    --color-nav-hover: #F4F2EE;
+    --color-nav-active: #EAF4F1;
+    --color-nav-active-text: #0F172A;
+
+    /* --------------------------------------
+       FORM ELEMENTS
+    -------------------------------------- */
+
+    --color-input-bg: #FFFFFF;
+    --color-input-border: #E5E3DE;
+    --color-input-text: #0F172A;
+    --color-input-placeholder: #98A2B3;
+    --color-input-focus: #5FB3A2;
+
+    /* --------------------------------------
+       FEEDBACK
+    -------------------------------------- */
+
+    --color-success: #397B62;
+    --color-success-bg: #EDF5F0;
+
+    --color-warning: #A77B32;
+    --color-warning-bg: #F8F2E7;
+
+    --color-danger: #B65B58;
+    --color-danger-bg: #F8EEEE;
+
+    --color-info: #587F9B;
+    --color-info-bg: #EEF3F6;
+
+    /* --------------------------------------
+       TYPOGRAPHY SCALE
+    -------------------------------------- */
+
+    --font-display: 600;
+    --font-heading: 600;
+    --font-body: 400;
+
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.25rem;
+    --text-2xl: 1.5rem;
+    --text-3xl: 1.875rem;
+    --text-4xl: 2.25rem;
+    --text-5xl: 3rem;
+    --text-6xl: 3.75rem;
+
+    /* --------------------------------------
+       ELEVATION
+    -------------------------------------- */
+
+    --shadow-sm:
+      0 1px 2px rgba(15, 23, 42, 0.035);
+
+    --shadow-md:
+      0 4px 16px rgba(15, 23, 42, 0.045);
+
+    --shadow-lg:
+      0 12px 32px rgba(15, 23, 42, 0.07);
+
+    /* --------------------------------------
+       MOTION
+    -------------------------------------- */
+
+    --transition-fast: 150ms ease;
+    --transition-normal: 220ms ease;
+  }
+}
+
+/* ==========================================
+   BASE STYLES
+========================================== */
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-color: var(--color-surface-border);
+  }
+
+  html {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    overflow-x: hidden;
+
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--color-accent-soft);
+    color: var(--brand-navy);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-teal);
+    outline-offset: 3px;
+  }
+}
+
+/* ==========================================
+   SEMANTIC UTILITIES
+========================================== */
+
+@layer utilities {
+
+  /* Typography */
+
+  .text-primary {
+    color: var(--color-text-primary);
+  }
+
+  .text-secondary {
+    color: var(--color-text-secondary);
+  }
+
+  .text-muted {
+    color: var(--color-text-muted);
+  }
+
+  /* Surfaces */
+
+  .surface {
+    background: var(--color-surface);
+    border: 1px solid var(--color-surface-border);
+  }
+
+  .surface-soft {
+    background: var(--color-surface-soft);
+    color: var(--brand-navy);
+  }
+
+  .surface-hover:hover {
+    background: var(--color-surface-hover);
+  }
+
+  /* Brand */
+
+  .accent {
+    color: var(--brand-teal);
+  }
+
+  .accent-border {
+    border-color: var(--brand-teal);
+  }
+
+  .accent-bg {
+    background: var(--brand-teal);
+    color: var(--brand-navy);
+    transition: background var(--transition-normal);
+  }
+
+  .accent-bg:hover {
+    background: var(--color-accent-hover);
+  }
+
+  .accent-soft {
+    background: var(--color-accent-soft);
+    color: var(--brand-navy);
+  }
+
+  /* Navigation */
+
+  .nav-link {
+    @apply flex items-center gap-3 text-sm font-medium;
+    color: var(--color-nav-text);
+    transition:
+      color var(--transition-fast),
+      background var(--transition-fast);
+  }
+
+  .nav-link:hover {
+    color: var(--brand-navy);
+    background: var(--color-nav-hover);
+  }
+
+  .nav-link-active {
+    color: var(--color-nav-active-text);
+    background: var(--color-nav-active);
+  }
+
+  /* Cards */
+
+  .portal-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-surface-border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .portal-card-elevated {
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Inputs */
+
+  .portal-input {
+    width: 100%;
+    background: var(--color-input-bg);
+    color: var(--color-input-text);
+    border: 1px solid var(--color-input-border);
+    border-radius: 8px;
+    transition:
+      border-color var(--transition-fast),
+      box-shadow var(--transition-fast);
+  }
+
+  .portal-input::placeholder {
+    color: var(--color-input-placeholder);
+  }
+
+  .portal-input:focus {
+    outline: none;
+    border-color: var(--color-input-focus);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+  }
+
+  /* Dark brand treatment */
+
+  .brand-dark {
+    background: var(--brand-navy);
+    color: #F8F7F4;
+  }
+
+  .brand-dark-surface {
+    background: var(--brand-navy-deep);
+    color: #F8F7F4;
+  }
+
+  /* Subtle brand details */
+
+  .brand-indicator {
+    background: var(--brand-teal);
+  }
+
+  .brand-divider {
+    border-color: var(--color-accent);
+  }
+}
