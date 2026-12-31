@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbConnect } from "@/utils/db";
-import AdminInvitation from "@/models/adminInvitation.model";
+import Invitation from "@/models/invitation.model";
 import {compareSecret, generateSetupToken, hashSetupToken, getExpiration, SETUP_SESSION_MINUTES} from "@/utils/admin-invitation";
 
 
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const invitation = await AdminInvitation.findOne({
+    const invitation = await Invitation.findOne({
       email,
       expiresAt: { $gt: new Date() },
     }).select("+temporaryPasswordHash");
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     );
 
     const updatedInvitation =
-      await AdminInvitation.findOneAndUpdate(
+      await Invitation.findOneAndUpdate(
         {
           _id: invitation._id,
           temporaryPasswordHash:
