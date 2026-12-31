@@ -79,7 +79,7 @@ export const Hero = () => {
               <br />
               <span className="relative inline-block text-[#5FB3A2]">
                 following.
-                <svg
+                {/* <svg
                   viewBox="0 0 380 22"
                   fill="none"
                   className="absolute -bottom-3 left-0 w-full"
@@ -91,7 +91,7 @@ export const Hero = () => {
                     strokeWidth="3"
                     strokeLinecap="round"
                   />
-                </svg>
+                </svg> */}
               </span>
             </motion.h1>
 
