@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbConnect } from "@/utils/db";
 import Invitation from "@/models/invitation.model";
-import {compareSecret, generateSetupToken, hashSetupToken, getExpiration, SETUP_SESSION_MINUTES} from "@/utils/admin-invitation";
+import {compareSecret, generateSetupToken, hashSetupToken, getExpiration, SETUP_SESSION_MINUTES} from "@/utils/invitation";
 
 
 export async function POST(req: NextRequest) {
