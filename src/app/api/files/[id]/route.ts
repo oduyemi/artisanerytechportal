@@ -21,14 +21,25 @@ const ASSET_TYPES: BrandAssetType[] = [
   "other",
 ];
 
-async function getAccessibleFile(id: string, user: {
-  _id: mongoose.Types.ObjectId;
-  role: string;
-}) {
+async function getAccessibleFile(
+  id: string,
+  user: {
+    _id: string;
+    role: string;
+  }
+) {
   if (!mongoose.Types.ObjectId.isValid(id)) {
     return {
       file: null,
       error: "Invalid file ID.",
+      status: 400,
+    };
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(user._id)) {
+    return {
+      file: null,
+      error: "Invalid user ID.",
       status: 400,
     };
   }
@@ -45,7 +56,10 @@ async function getAccessibleFile(id: string, user: {
 
   const access = await getAuthorizedProject(
     file.project.toString(),
-    user
+    {
+      _id: new mongoose.Types.ObjectId(user._id),
+      role: user.role,
+    }
   );
 
   if (!access.project) {
@@ -56,7 +70,11 @@ async function getAccessibleFile(id: string, user: {
     };
   }
 
-  return { file, error: null, status: 200 };
+  return {
+    file,
+    error: null,
+    status: 200,
+  };
 }
 
 export async function GET(

@@ -1,6 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 
 import Task, {
   TaskPriority,
@@ -31,8 +31,33 @@ const VALID_PRIORITIES: TaskPriority[] = [
 
 const VALID_ASSIGNEES: TaskAssignee[] = ["client", "admin"];
 
-function isValidObjectId(value: string) {
-  return mongoose.Types.ObjectId.isValid(value);
+function isValidObjectId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    mongoose.Types.ObjectId.isValid(value)
+  );
+}
+
+function toObjectId(value: string): Types.ObjectId {
+  return new Types.ObjectId(value);
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+
+    return entities[character];
+  });
 }
 
 /**
@@ -53,6 +78,25 @@ export async function GET(req: NextRequest) {
         { status: 401 }
       );
     }
+
+    if (!isValidObjectId(currentUser._id)) {
+      return NextResponse.json(
+        { success: false, error: "Invalid user account." },
+        { status: 401 }
+      );
+    }
+
+    if (
+      currentUser.role !== "admin" &&
+      currentUser.role !== "user"
+    ) {
+      return NextResponse.json(
+        { success: false, error: "Forbidden." },
+        { status: 403 }
+      );
+    }
+
+    const currentUserObjectId = toObjectId(currentUser._id);
 
     const { searchParams } = new URL(req.url);
 
@@ -78,10 +122,12 @@ export async function GET(req: NextRequest) {
 
     const filter: Record<string, unknown> = {};
 
+    // Clients can only see tasks assigned to their account.
     if (currentUser.role === "user") {
-      filter.assignedUser = currentUser._id;
+      filter.assignedUser = currentUserObjectId;
     }
 
+    // Project filter.
     if (project) {
       if (!isValidObjectId(project)) {
         return NextResponse.json(
@@ -90,10 +136,12 @@ export async function GET(req: NextRequest) {
         );
       }
 
+      const projectObjectId = toObjectId(project);
+
       if (currentUser.role === "user") {
         const clientProject = await Project.findOne({
-          _id: project,
-          client: currentUser._id,
+          _id: projectObjectId,
+          client: currentUserObjectId,
         })
           .select("_id")
           .lean();
@@ -106,9 +154,10 @@ export async function GET(req: NextRequest) {
         }
       }
 
-      filter.project = project;
+      filter.project = projectObjectId;
     }
 
+    // Status filter.
     if (status) {
       if (!VALID_STATUSES.includes(status as TaskStatus)) {
         return NextResponse.json(
@@ -120,6 +169,7 @@ export async function GET(req: NextRequest) {
       filter.status = status;
     }
 
+    // Priority filter.
     if (priority) {
       if (!VALID_PRIORITIES.includes(priority as TaskPriority)) {
         return NextResponse.json(
@@ -131,6 +181,7 @@ export async function GET(req: NextRequest) {
       filter.priority = priority;
     }
 
+    // Assignment type filter.
     if (assignedTo) {
       if (!VALID_ASSIGNEES.includes(assignedTo as TaskAssignee)) {
         return NextResponse.json(
@@ -152,6 +203,7 @@ export async function GET(req: NextRequest) {
       filter.assignedTo = assignedTo;
     }
 
+    // Assigned user filter.
     if (assignedUser) {
       if (!isValidObjectId(assignedUser)) {
         return NextResponse.json(
@@ -160,22 +212,27 @@ export async function GET(req: NextRequest) {
         );
       }
 
+      const assignedUserObjectId = toObjectId(assignedUser);
+
       if (currentUser.role === "user") {
-        if (assignedUser !== currentUser._id.toString()) {
+        if (!assignedUserObjectId.equals(currentUserObjectId)) {
           return NextResponse.json(
             { success: false, error: "Forbidden." },
             { status: 403 }
           );
         }
       } else {
-        filter.assignedUser = assignedUser;
+        filter.assignedUser = assignedUserObjectId;
       }
     }
 
+    // Search filter.
     if (search) {
+      const safeSearch = escapeRegex(search);
+
       filter.$or = [
-        { title: { $regex: search, $options: "i" } },
-        { description: { $regex: search, $options: "i" } },
+        { title: { $regex: safeSearch, $options: "i" } },
+        { description: { $regex: safeSearch, $options: "i" } },
       ];
     }
 
@@ -240,7 +297,47 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
+    if (!isValidObjectId(currentUser._id)) {
+      return NextResponse.json(
+        { success: false, error: "Invalid user account." },
+        { status: 401 }
+      );
+    }
+
+    const isAdmin = currentUser.role === "admin";
+
+    if (!isAdmin && currentUser.role !== "user") {
+      return NextResponse.json(
+        { success: false, error: "Forbidden." },
+        { status: 403 }
+      );
+    }
+
+    const currentUserObjectId = toObjectId(currentUser._id);
+
+    let body: Record<string, unknown>;
+
+    try {
+      const parsedBody = await req.json();
+
+      if (
+        !parsedBody ||
+        typeof parsedBody !== "object" ||
+        Array.isArray(parsedBody)
+      ) {
+        return NextResponse.json(
+          { success: false, error: "Invalid request body." },
+          { status: 400 }
+        );
+      }
+
+      body = parsedBody as Record<string, unknown>;
+    } catch {
+      return NextResponse.json(
+        { success: false, error: "Invalid JSON request body." },
+        { status: 400 }
+      );
+    }
 
     const {
       project,
@@ -254,18 +351,16 @@ export async function POST(req: NextRequest) {
     } = body;
 
     // Validate project ID.
-    if (
-      typeof project !== "string" ||
-      !project ||
-      !isValidObjectId(project)
-    ) {
+    if (!isValidObjectId(project)) {
       return NextResponse.json(
         { success: false, error: "A valid project is required." },
         { status: 400 }
       );
     }
 
-    const projectRecord = await Project.findById(project)
+    const projectObjectId = toObjectId(project);
+
+    const projectRecord = await Project.findById(projectObjectId)
       .select("_id client title")
       .lean();
 
@@ -276,13 +371,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const isAdmin = currentUser.role === "admin";
-
     // Clients can only create tasks for their own projects.
     if (currentUser.role === "user") {
       if (
         !projectRecord.client ||
-        projectRecord.client.toString() !== currentUser._id.toString()
+        !new Types.ObjectId(projectRecord.client.toString()).equals(
+          currentUserObjectId
+        )
       ) {
         return NextResponse.json(
           {
@@ -292,11 +387,6 @@ export async function POST(req: NextRequest) {
           { status: 403 }
         );
       }
-    } else if (!isAdmin) {
-      return NextResponse.json(
-        { success: false, error: "Forbidden." },
-        { status: 403 }
-      );
     }
 
     // Validate title.
@@ -335,7 +425,10 @@ export async function POST(req: NextRequest) {
     }
 
     // Validate assignment type.
-    if (!VALID_ASSIGNEES.includes(assignedTo as TaskAssignee)) {
+    if (
+      typeof assignedTo !== "string" ||
+      !VALID_ASSIGNEES.includes(assignedTo as TaskAssignee)
+    ) {
       return NextResponse.json(
         { success: false, error: "Invalid task assignment." },
         { status: 400 }
@@ -354,18 +447,16 @@ export async function POST(req: NextRequest) {
     }
 
     // Validate assignee ID.
-    if (
-      typeof assignedUser !== "string" ||
-      !assignedUser ||
-      !isValidObjectId(assignedUser)
-    ) {
+    if (!isValidObjectId(assignedUser)) {
       return NextResponse.json(
         { success: false, error: "A valid assigned user is required." },
         { status: 400 }
       );
     }
 
-    const assignedUserRecord = await User.findById(assignedUser)
+    const assignedUserObjectId = toObjectId(assignedUser);
+
+    const assignedUserRecord = await User.findById(assignedUserObjectId)
       .select("_id fname lname email role")
       .lean();
 
@@ -397,8 +488,9 @@ export async function POST(req: NextRequest) {
 
       if (
         !projectRecord.client ||
-        projectRecord.client.toString() !==
-          assignedUserRecord._id.toString()
+        !new Types.ObjectId(projectRecord.client.toString()).equals(
+          assignedUserRecord._id
+        )
       ) {
         return NextResponse.json(
           {
@@ -424,17 +516,30 @@ export async function POST(req: NextRequest) {
     }
 
     // Validate due date.
-    let parsedDueDate: Date | null = null;
+    let parsedDueDate: Date | undefined;
 
     if (dueDate !== undefined && dueDate !== null && dueDate !== "") {
-      parsedDueDate = new Date(dueDate);
-
-      if (Number.isNaN(parsedDueDate.getTime())) {
+      if (
+        typeof dueDate !== "string" &&
+        typeof dueDate !== "number" &&
+        !(dueDate instanceof Date)
+      ) {
         return NextResponse.json(
           { success: false, error: "Invalid due date." },
           { status: 400 }
         );
       }
+
+      const date = new Date(dueDate);
+
+      if (Number.isNaN(date.getTime())) {
+        return NextResponse.json(
+          { success: false, error: "Invalid due date." },
+          { status: 400 }
+        );
+      }
+
+      parsedDueDate = date;
     }
 
     // Create task.
@@ -448,12 +553,10 @@ export async function POST(req: NextRequest) {
       assignedTo,
       assignedUser: assignedUserRecord._id,
       dueDate: parsedDueDate,
-      createdBy: currentUser._id,
+      createdBy: currentUserObjectId,
     });
 
-    // If an admin is assigned to a task, notify the project client
-    // that the admin is handling the task. This is independent of
-    // whether the selected admin is attached to the project.
+    // Notify the project client when an admin is assigned.
     if (
       isAdmin &&
       assignedTo === "admin" &&
@@ -461,18 +564,23 @@ export async function POST(req: NextRequest) {
     ) {
       const clientId = projectRecord.client;
 
+      // Create activity notification.
       try {
         await createActivityNotification({
           recipient: clientId,
-          actor: currentUser._id,
+          actor: currentUserObjectId,
           project: projectRecord._id,
           task: task._id,
           type: "task",
           action: "assigned",
           title: "Your project has a new task",
-          description: `${assignedUserRecord.fname ?? ""} ${
+          description: `${
+            assignedUserRecord.fname ?? ""
+          } ${
             assignedUserRecord.lname ?? ""
-          } is handling "${title.trim()}" for ${projectRecord.title}.`,
+          } is handling "${title.trim()}" for ${
+            projectRecord.title
+          }.`,
           href: "/client/tasks",
         });
       } catch (notificationError) {
@@ -482,6 +590,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      // Send client email.
       try {
         const client = await User.findById(clientId)
           .select("fname lname email")
@@ -501,36 +610,54 @@ export async function POST(req: NextRequest) {
             ? parsedDueDate.toLocaleDateString("en-GB")
             : "";
 
-          const escapeHtml = (value: string) =>
-            value.replace(/[&<>"']/g, (character) => {
-              const entities: Record<string, string> = {
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#39;",
-              };
-
-              return entities[character];
-            });
-
           const html = `
             <div style="font-family:Arial,sans-serif;line-height:1.7;color:#222;max-width:600px;margin:0 auto">
               <h2 style="color:#222">A new task is underway</h2>
+
               <p>Hello ${escapeHtml(clientName)},</p>
-              <p>An admin has been assigned to handle a task on your project.</p>
+
+              <p>
+                An admin has been assigned to handle a task
+                on your project.
+              </p>
+
               <div style="border:1px solid #e5e5e5;border-radius:10px;padding:18px;margin:20px 0">
-                <p><strong>Project:</strong> ${escapeHtml(projectRecord.title ?? "")}</p>
-                <p><strong>Task:</strong> ${escapeHtml(title.trim())}</p>
-                <p><strong>Assigned to:</strong> ${escapeHtml(adminName)}</p>
-                <p><strong>Priority:</strong> ${escapeHtml(priority || "Medium")}</p>
+                <p>
+                  <strong>Project:</strong>
+                  ${escapeHtml(projectRecord.title ?? "")}
+                </p>
+
+                <p>
+                  <strong>Task:</strong>
+                  ${escapeHtml(title.trim())}
+                </p>
+
+                <p>
+                  <strong>Assigned to:</strong>
+                  ${escapeHtml(adminName)}
+                </p>
+
+                <p>
+                  <strong>Priority:</strong>
+                  ${escapeHtml(String(priority || "Medium"))}
+                </p>
+
                 ${
                   formattedDueDate
-                    ? `<p><strong>Due date:</strong> ${escapeHtml(formattedDueDate)}</p>`
+                    ? `
+                      <p>
+                        <strong>Due date:</strong>
+                        ${escapeHtml(formattedDueDate)}
+                      </p>
+                    `
                     : ""
                 }
               </div>
-              <p>You can view your project tasks from your client dashboard.</p>
+
+              <p>
+                You can view your project tasks from your
+                client dashboard.
+              </p>
             </div>
           `;
 
@@ -541,7 +668,10 @@ export async function POST(req: NextRequest) {
           );
         }
       } catch (emailError) {
-        console.error("TASK ASSIGNMENT EMAIL ERROR:", emailError);
+        console.error(
+          "TASK ASSIGNMENT EMAIL ERROR:",
+          emailError
+        );
       }
     }
 

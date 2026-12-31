@@ -1,40 +1,90 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
+
 import File from "@/models/file.model";
 import Project from "@/models/project.model";
+
 import { dbConnect } from "@/utils/db";
 import { getCurrentUser, requireRole } from "@/utils/auth";
-import {uploadProjectFile, type FileCategory, type BrandAssetType} from "@/utils/project-files";
 
+import {
+  uploadProjectFile,
+  type FileCategory,
+  type BrandAssetType,
+} from "@/utils/project-files";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
+const ALLOWED_CATEGORIES: FileCategory[] = [
+  "image",
+  "brand-asset",
+  "deliverable",
+];
 
+const ALLOWED_ASSET_TYPES: BrandAssetType[] = [
+  "logo",
+  "icon",
+  "favicon",
+  "other",
+];
 
+function isValidObjectId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    mongoose.Types.ObjectId.isValid(value)
+  );
+}
 
-export async function GET(_req: NextRequest, context: RouteContext) {
+function toObjectId(value: string): mongoose.Types.ObjectId {
+  return new mongoose.Types.ObjectId(value);
+}
+
+/**
+ * GET /api/projects/[id]/files
+ *
+ * Admins can view files for any project.
+ * Clients can only view files belonging to their own projects.
+ */
+export async function GET(
+  _req: NextRequest,
+  context: RouteContext
+) {
   try {
     await dbConnect();
+
     const currentUser = await getCurrentUser();
+
     if (!currentUser) {
       return NextResponse.json(
         { error: "Unauthorized" },
         { status: 401 }
       );
     }
+
+    if (!isValidObjectId(currentUser._id)) {
+      return NextResponse.json(
+        { error: "Invalid user ID." },
+        { status: 400 }
+      );
+    }
+
+    const currentUserObjectId = toObjectId(currentUser._id);
+
     const { id } = await context.params;
-    if (
-      !mongoose.Types.ObjectId.isValid(id)
-    ) {
+
+    if (!isValidObjectId(id)) {
       return NextResponse.json(
         { error: "Invalid project ID" },
         { status: 400 }
       );
     }
 
-    const project = await Project.findById(id)
+    const projectObjectId = toObjectId(id);
+
+    const project = await Project.findById(projectObjectId)
       .select("_id title client cloudinaryFolder")
       .lean();
 
@@ -47,8 +97,7 @@ export async function GET(_req: NextRequest, context: RouteContext) {
 
     if (
       currentUser.role !== "admin" &&
-      project.client.toString() !==
-        currentUser._id.toString()
+      !project.client?.equals(currentUserObjectId)
     ) {
       return NextResponse.json(
         { error: "Forbidden" },
@@ -57,7 +106,7 @@ export async function GET(_req: NextRequest, context: RouteContext) {
     }
 
     const files = await File.find({
-      project: id,
+      project: projectObjectId,
     })
       .populate(
         "uploadedBy",
@@ -84,16 +133,36 @@ export async function GET(_req: NextRequest, context: RouteContext) {
   }
 }
 
-export async function POST(req: NextRequest, context: RouteContext) {
+/**
+ * POST /api/projects/[id]/files
+ *
+ * Admin-only project file upload.
+ */
+export async function POST(
+  req: NextRequest,
+  context: RouteContext
+) {
   try {
     await dbConnect();
+
     const currentUser = await getCurrentUser();
+
     if (!currentUser) {
       return NextResponse.json(
         { error: "Unauthorized" },
         { status: 401 }
       );
     }
+
+    if (!isValidObjectId(currentUser._id)) {
+      return NextResponse.json(
+        { error: "Invalid user ID." },
+        { status: 400 }
+      );
+    }
+
+    const currentUserObjectId = toObjectId(currentUser._id);
+
     const roleError = requireRole(currentUser, ["admin"]);
 
     if (roleError) {
@@ -102,13 +171,16 @@ export async function POST(req: NextRequest, context: RouteContext) {
 
     const { id } = await context.params;
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!isValidObjectId(id)) {
       return NextResponse.json(
         { error: "Invalid project ID." },
         { status: 400 }
       );
     }
-    const project = await Project.findById(id)
+
+    const projectObjectId = toObjectId(id);
+
+    const project = await Project.findById(projectObjectId)
       .select("_id title client cloudinaryFolder")
       .lean();
 
@@ -130,10 +202,13 @@ export async function POST(req: NextRequest, context: RouteContext) {
     }
 
     const formData = await req.formData();
+
     const fileValue = formData.get("file");
     const categoryValue = formData.get("category");
     const assetTypeValue = formData.get("assetType");
     const descriptionValue = formData.get("description");
+
+    // VALIDATE FILE
     if (
       !fileValue ||
       typeof fileValue === "string" ||
@@ -149,15 +224,10 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
-    const allowedCategories: FileCategory[] = [
-      "image",
-      "brand-asset",
-      "deliverable",
-    ];
-
+    // VALIDATE CATEGORY
     if (
       typeof categoryValue !== "string" ||
-      !allowedCategories.includes(
+      !ALLOWED_CATEGORIES.includes(
         categoryValue as FileCategory
       )
     ) {
@@ -169,19 +239,13 @@ export async function POST(req: NextRequest, context: RouteContext) {
 
     const category = categoryValue as FileCategory;
 
+    // VALIDATE BRAND ASSET TYPE
     let assetType: BrandAssetType | undefined;
 
     if (category === "brand-asset") {
-      const allowedAssetTypes: BrandAssetType[] = [
-        "logo",
-        "icon",
-        "favicon",
-        "other",
-      ];
-
       if (
         typeof assetTypeValue !== "string" ||
-        !allowedAssetTypes.includes(
+        !ALLOWED_ASSET_TYPES.includes(
           assetTypeValue as BrandAssetType
         )
       ) {
@@ -192,7 +256,10 @@ export async function POST(req: NextRequest, context: RouteContext) {
       }
 
       assetType = assetTypeValue as BrandAssetType;
-    } else if (assetTypeValue !== null && assetTypeValue !== "") {
+    } else if (
+      assetTypeValue !== null &&
+      assetTypeValue !== ""
+    ) {
       return NextResponse.json(
         {
           error:
@@ -202,6 +269,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
+    // VALIDATE DESCRIPTION
     const description =
       typeof descriptionValue === "string"
         ? descriptionValue.trim()
@@ -217,15 +285,17 @@ export async function POST(req: NextRequest, context: RouteContext) {
       );
     }
 
+    // UPLOAD FILE
     const savedFile = await uploadProjectFile({
-      projectId: id,
-      userId: currentUser._id as mongoose.Types.ObjectId,
+      projectId: projectObjectId.toString(),
+      userId: currentUserObjectId,
       file: fileValue,
       category,
       assetType,
       description,
     });
 
+    // FETCH POPULATED FILE
     const populatedFile = await File.findById(savedFile._id)
       .populate(
         "uploadedBy",

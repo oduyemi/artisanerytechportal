@@ -1,9 +1,12 @@
 
+import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
+
 import { dbConnect } from "@/utils/db";
 import { getCurrentUser } from "@/utils/auth";
 import Project from "@/models/project.model";
 import FileModel from "@/models/file.model";
+
 import {
   getAuthorizedProject,
   uploadProjectFile,
@@ -30,16 +33,36 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    if (!mongoose.Types.ObjectId.isValid(user._id)) {
+      return NextResponse.json(
+        { success: false, error: "Invalid user ID." },
+        { status: 400 }
+      );
+    }
+
+    const authorizedUser = {
+      _id: new mongoose.Types.ObjectId(user._id),
+      role: user.role,
+    };
+
     const params = request.nextUrl.searchParams;
     const category = params.get("category");
     const projectId = params.get("projectId");
-    const page = Math.max(1, Number(params.get("page")) || 1);
+
+    const page = Math.max(
+      1,
+      Number(params.get("page")) || 1
+    );
+
     const limit = Math.min(
       100,
       Math.max(1, Number(params.get("limit")) || 30)
     );
 
-    if (category && !CATEGORIES.includes(category as FileCategory)) {
+    if (
+      category &&
+      !CATEGORIES.includes(category as FileCategory)
+    ) {
       return NextResponse.json(
         { success: false, error: "Invalid file category." },
         { status: 400 }
@@ -49,7 +72,10 @@ export async function GET(request: NextRequest) {
     let projectIds: string[] | undefined;
 
     if (projectId) {
-      const access = await getAuthorizedProject(projectId, user);
+      const access = await getAuthorizedProject(
+        projectId,
+        authorizedUser
+      );
 
       if (!access.project) {
         return NextResponse.json(
@@ -61,16 +87,20 @@ export async function GET(request: NextRequest) {
       projectIds = [projectId];
     } else if (user.role !== "admin") {
       const projects = await Project.find({
-        client: user._id,
+        client: authorizedUser._id,
       })
         .select("_id")
         .lean();
 
-      projectIds = projects.map((project) => project._id.toString());
+      projectIds = projects.map((project) =>
+        project._id.toString()
+      );
     }
 
     const filter = {
-      ...(projectIds ? { project: { $in: projectIds } } : {}),
+      ...(projectIds
+        ? { project: { $in: projectIds } }
+        : {}),
       ...(category ? { category } : {}),
     };
 
@@ -119,7 +149,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!mongoose.Types.ObjectId.isValid(user._id)) {
+      return NextResponse.json(
+        { success: false, error: "Invalid user ID." },
+        { status: 400 }
+      );
+    }
+
+    const authorizedUser = {
+      _id: new mongoose.Types.ObjectId(user._id),
+      role: user.role,
+    };
+
     const formData = await request.formData();
+
     const projectId = formData.get("projectId");
     const file = formData.get("file");
     const category = formData.get("category");
@@ -135,13 +178,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: "Project, file, and valid category are required.",
+          error:
+            "Project, file, and valid category are required.",
         },
         { status: 400 }
       );
     }
 
-    const access = await getAuthorizedProject(projectId, user);
+    const access = await getAuthorizedProject(
+      projectId,
+      authorizedUser
+    );
 
     if (!access.project) {
       return NextResponse.json(
@@ -172,7 +219,7 @@ export async function POST(request: NextRequest) {
 
     const savedFile = await uploadProjectFile({
       projectId,
-      userId: user._id,
+      userId: authorizedUser._id,
       file,
       category: category as FileCategory,
       assetType: (assetType ?? undefined) as

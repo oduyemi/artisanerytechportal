@@ -1,15 +1,26 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { randomUUID } from "crypto";
+
 import Message from "@/models/message.model";
 import User from "@/models/user.model";
+
 import { dbConnect } from "@/utils/db";
 import { getCurrentUser } from "@/utils/auth";
-import { getMessageContext, validateMessageRecipient, validateMessageTask } from "@/utils/messages";
+
+import {
+  getMessageContext,
+  validateMessageRecipient,
+  validateMessageTask,
+} from "@/utils/messages";
+
 import { validateMessageAttachments } from "@/utils/message-attachments";
 import { createMessageNotification } from "@/utils/notifications";
+
 import { sendEmailWithRetry } from "@/helper/emailLogic";
 import { sendNewMessageMail } from "@/helper/sendNewMessageMail";
+
 import { uploadMessageAttachment } from "@/utils/cloudinary";
 
 const MAX_MESSAGE_LENGTH = 5000;
@@ -17,21 +28,36 @@ const MAX_MESSAGE_LENGTH = 5000;
 export async function GET(req: NextRequest) {
   try {
     await dbConnect();
+
     const currentUser = await getCurrentUser();
 
     if (!currentUser) {
       return NextResponse.json(
-        { error: "Unauthorized" },
+        { error: "Unauthorized." },
         { status: 401 }
       );
     }
 
+    if (!mongoose.Types.ObjectId.isValid(currentUser._id)) {
+      return NextResponse.json(
+        { error: "Invalid user ID." },
+        { status: 400 }
+      );
+    }
+
+    const currentUserObjectId = new mongoose.Types.ObjectId(
+      currentUser._id
+    );
+
     const { searchParams } = new URL(req.url);
+
     const projectId = searchParams.get("projectId");
     const threadId = searchParams.get("threadId");
     const unread = searchParams.get("unread");
     const limitParam = searchParams.get("limit");
+
     const parsedLimit = Number(limitParam);
+
     const limit = Math.min(
       Math.max(
         Number.isFinite(parsedLimit) ? parsedLimit : 50,
@@ -42,8 +68,8 @@ export async function GET(req: NextRequest) {
 
     const query: Record<string, unknown> = {
       $or: [
-        { sender: currentUser._id },
-        { recipient: currentUser._id },
+        { sender: currentUserObjectId },
+        { recipient: currentUserObjectId },
       ],
     };
 
@@ -63,7 +89,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (unread === "true") {
-      query.recipient = currentUser._id;
+      query.recipient = currentUserObjectId;
       query.read = false;
     }
 
@@ -82,7 +108,6 @@ export async function GET(req: NextRequest) {
       messages,
       count: messages.length,
     });
-
   } catch (error) {
     console.error("GET MESSAGES ERROR:", error);
 
@@ -93,15 +118,23 @@ export async function GET(req: NextRequest) {
   }
 }
 
-
 export async function POST(req: NextRequest) {
   try {
     await dbConnect();
+
     const currentUser = await getCurrentUser();
+
     if (!currentUser) {
       return NextResponse.json(
-        { error: "Unauthorized" },
+        { error: "Unauthorized." },
         { status: 401 }
+      );
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(currentUser._id)) {
+      return NextResponse.json(
+        { error: "Invalid user ID." },
+        { status: 400 }
       );
     }
 
@@ -111,10 +144,18 @@ export async function POST(req: NextRequest) {
     let threadId: string | undefined;
     let taskId: string | undefined;
     let replyTo: string | undefined;
+
     let files: File[] = [];
+
     const contentType = req.headers.get("content-type") ?? "";
+
+    // ==========================================
+    // PARSE REQUEST
+    // ==========================================
+
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
+
       projectId = formData.get("projectId")?.toString();
       recipientId = formData.get("recipientId")?.toString();
       content = formData.get("content")?.toString();
@@ -127,9 +168,9 @@ export async function POST(req: NextRequest) {
         .filter(
           (item): item is File => item instanceof File
         );
-
     } else {
       const body = await req.json();
+
       projectId = body.projectId;
       recipientId = body.recipientId;
       content = body.content;
@@ -137,6 +178,10 @@ export async function POST(req: NextRequest) {
       taskId = body.taskId;
       replyTo = body.replyTo;
     }
+
+    // ==========================================
+    // VALIDATE REQUIRED FIELDS
+    // ==========================================
 
     if (!projectId) {
       return NextResponse.json(
@@ -167,6 +212,7 @@ export async function POST(req: NextRequest) {
     }
 
     const messageContent = content?.trim() ?? "";
+
     if (!messageContent && files.length === 0) {
       return NextResponse.json(
         {
@@ -185,7 +231,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // ==========================================
+    // VALIDATE ATTACHMENTS
+    // ==========================================
+
     const attachmentError = validateMessageAttachments(files);
+
     if (attachmentError) {
       return NextResponse.json(
         { error: attachmentError },
@@ -193,7 +244,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // ==========================================
+    // GET PROJECT CONTEXT
+    // ==========================================
+
     const projectContext = await getMessageContext(projectId);
+
     if (projectContext.error) {
       return NextResponse.json(
         { error: projectContext.error },
@@ -210,13 +266,30 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (!mongoose.Types.ObjectId.isValid(user._id)) {
+      return NextResponse.json(
+        { error: "Invalid project user ID." },
+        { status: 400 }
+      );
+    }
+
+    // Convert the authenticated user's ID for Mongoose operations.
+    const userObjectId = new mongoose.Types.ObjectId(user._id);
+
+    // Preserve the existing user properties while providing
+    // the ObjectId expected by the message validation utility.
+    const messageUser = {
+      ...user,
+      _id: userObjectId,
+    };
+
     // ==========================================
     // VALIDATE RECIPIENT
     // ==========================================
 
     const recipientResult = await validateMessageRecipient(
       recipientId,
-      user,
+      messageUser,
       project
     );
 
@@ -258,18 +331,19 @@ export async function POST(req: NextRequest) {
       }
 
       const originalMessage = await Message.findOne({
-        _id: replyTo,
+        _id: new mongoose.Types.ObjectId(replyTo),
         project: new mongoose.Types.ObjectId(projectId),
         $or: [
-          { sender: user._id },
-          { recipient: user._id },
+          { sender: userObjectId },
+          { recipient: userObjectId },
         ],
       }).lean();
 
       if (!originalMessage) {
         return NextResponse.json(
           {
-            error: "The message you are replying to could not be found.",
+            error:
+              "The message you are replying to could not be found.",
           },
           { status: 404 }
         );
@@ -286,7 +360,9 @@ export async function POST(req: NextRequest) {
     // PREPARE OBJECT IDS
     // ==========================================
 
-    const projectObjectId = new mongoose.Types.ObjectId(projectId);
+    const projectObjectId = new mongoose.Types.ObjectId(
+      projectId
+    );
 
     const recipientObjectId = new mongoose.Types.ObjectId(
       recipientId
@@ -314,7 +390,7 @@ export async function POST(req: NextRequest) {
       const uploadedAttachment = await uploadMessageAttachment(
         buffer,
         {
-          userId: user._id.toString(),
+          userId: userObjectId.toString(),
           originalFilename: file.name,
           mimeType: file.type,
         }
@@ -338,8 +414,10 @@ export async function POST(req: NextRequest) {
       project: projectObjectId,
       task: taskObjectId,
       threadId: resolvedThreadId,
-      sender: user._id,
+
+      sender: userObjectId,
       recipient: recipientObjectId,
+
       content: messageContent,
 
       attachments:
@@ -349,6 +427,7 @@ export async function POST(req: NextRequest) {
 
       read: false,
       readAt: null,
+
       replyTo: replyToObjectId,
     });
 
@@ -377,14 +456,13 @@ export async function POST(req: NextRequest) {
     try {
       await createMessageNotification({
         recipient: recipientObjectId,
-        actor: user._id,
+        actor: userObjectId,
         project: projectObjectId,
         message: message._id,
         projectTitle: project.title,
         actorName,
         threadId: resolvedThreadId,
       });
-
     } catch (notificationError) {
       console.error(
         "CREATE MESSAGE NOTIFICATION ERROR:",
@@ -436,7 +514,6 @@ export async function POST(req: NextRequest) {
           `New message from ${actorName}`,
           html
         );
-
       } catch (emailError) {
         console.error(
           "SEND MESSAGE EMAIL ERROR:",
@@ -456,7 +533,6 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
-
   } catch (error) {
     console.error("CREATE MESSAGE ERROR:", error);
 
