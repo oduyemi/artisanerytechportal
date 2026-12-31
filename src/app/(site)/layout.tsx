@@ -8,6 +8,7 @@ const AUTH_PAGES = [
   "/login",
   "/reset-password",
   "/forgot-password",
+  "/activate-account",
 ];
 
 interface SiteLayoutProps {
@@ -17,7 +18,6 @@ interface SiteLayoutProps {
 export default function SiteLayout({ children }: SiteLayoutProps) {
   const pathname = usePathname();
   const isAuthPage = AUTH_PAGES.includes(pathname);
-  // const isHomePage = pathname === "/";
   const hideFooter = isAuthPage;
 
   return (

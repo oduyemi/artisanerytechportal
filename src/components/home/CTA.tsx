@@ -36,7 +36,6 @@ export const CTA = () => {
             transition={{ duration: 0.7, ease }}
           >
             <div className="flex items-center gap-3">
-              <span className="h-px w-7 bg-[#5FB3A2]" />
               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#5FB3A2]">
                 The next page is yours
               </span>

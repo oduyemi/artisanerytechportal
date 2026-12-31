@@ -2,19 +2,25 @@ import { NextRequest, NextResponse } from "next/server";
 import { protectRoute } from "@/utils/route-guard";
 
 export async function proxy(request: NextRequest) {
-const pathname = request.nextUrl.pathname;
+  const { pathname } = request.nextUrl;
 
-if (pathname.startsWith("/admin")) {
-return protectRoute(request, ["admin"]);
-}
+  if (
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/")
+  ) {
+    return protectRoute(request, ["admin"]);
+  }
 
-if (pathname.startsWith("/client")) {
-return protectRoute(request, ["user"]);
-}
+  if (
+    pathname === "/client" ||
+    pathname.startsWith("/client/")
+  ) {
+    return protectRoute(request, ["user"]);
+  }
 
-return NextResponse.next();
+  return NextResponse.next();
 }
 
 export const config = {
-matcher: ["/client/:path*", "/admin/:path*"],
+  matcher: ["/admin/:path*", "/client/:path*"],
 };

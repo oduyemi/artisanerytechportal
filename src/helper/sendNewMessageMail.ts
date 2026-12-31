@@ -11,7 +11,7 @@ export const sendNewMessageMail = ({
   }) => {
     const portalUrl =
       process.env.NEXT_PUBLIC_PORTAL_URL ||
-      "https://portal.oduyemi.dev";
+      "https://portal.artisanerytech.com";
   
     const safePreview =
       messagePreview.length > 180
@@ -104,7 +104,7 @@ export const sendNewMessageMail = ({
                   "
                 >
                   <strong>${senderName}</strong>
-                  has just sent you a message on the Oduyemi Portal.
+                  has just sent you a message on the Artisanery Tech Portal.
                 </p>
   
                 <div
@@ -178,7 +178,7 @@ export const sendNewMessageMail = ({
                   line-height:1.5;
                 "
               >
-                This is an automated notification from the Oduyemi Portal.
+                This is an automated notification from the Artisanery Tech Portal.
                 Please do not reply directly to this email.
               </div>
             </div>

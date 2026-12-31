@@ -1,4 +1,5 @@
-import mongoose, {Schema, Document, Types} from "mongoose";
+
+import mongoose, { Schema, Document, Types } from "mongoose";
 
 
 export type UserRole = "user" | "admin";
@@ -9,6 +10,7 @@ export interface IUser extends Document {
   fname: string;
   lname: string;
   email: string;
+  phone: string;
   password: string;
   role: UserRole;
   image?: string | null;
@@ -17,6 +19,8 @@ export interface IUser extends Document {
   lastLogin?: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  passwordResetTokenHash: string | null;
+  passwordResetExpiresAt: Date | null;
 }
 
 const userSchema = new Schema<IUser>(
@@ -25,25 +29,39 @@ const userSchema = new Schema<IUser>(
       type: String,
       required: true,
       trim: true,
+      maxlength: 100,
     },
 
     lname: {
       type: String,
       required: true,
       trim: true,
+      maxlength: 100,
     },
 
     email: {
       type: String,
+      required: true,
       unique: true,
-      index: true,
       lowercase: true,
       trim: true,
-      required: true,
+      maxlength: 254,
       match: [
         /^\S+@\S+\.\S+$/,
         "Please use a valid email address",
       ],
+    },
+
+    phone: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      validate: {
+        validator: (phone: string) =>
+          /^\+?\d{1,3}[- ]?\d{3}[- ]?\d{3}[- ]?\d{4}$/.test(phone),
+        message: "Invalid phone number format",
+      },
     },
 
     password: {
@@ -56,7 +74,7 @@ const userSchema = new Schema<IUser>(
     role: {
       type: String,
       enum: ["user", "admin"],
-      default: "user",
+      default: "admin",
       required: true,
     },
 
@@ -79,6 +97,18 @@ const userSchema = new Schema<IUser>(
       type: Date,
       default: null,
     },
+
+    passwordResetTokenHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    
+    passwordResetExpiresAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -86,5 +116,4 @@ const userSchema = new Schema<IUser>(
 );
 
 const User = mongoose.models.User || mongoose.model<IUser>("User", userSchema);
-
 export default User;

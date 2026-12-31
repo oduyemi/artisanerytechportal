@@ -1,227 +1,145 @@
 "use client";
-import { AnimatePresence, motion } from "framer-motion";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ArrowRight, CheckCircle2, LoaderCircle, ShieldCheck } from "lucide-react";
-import { useAuth } from "@/context/AuthContext";
-import { AuthBrand } from "./Brand";
-import { AuthFooter } from "./Footer";
-import { AuthInput } from "./Input";
-import { PasswordInput } from "./PasswordInput";
+import { ArrowRight, LoaderCircle, MoveUpRight, ShieldCheck } from "lucide-react";
+import { AuthLayout } from "./Layout";
+import { EmailField, PasswordField } from "./Fields";
 
-type LoginStatus = "idle" | "loading" | "success";
+interface LoginProps {
+  onSubmit: (email: string, password: string) => void | Promise<void>;
+  loading?: boolean;
+  error?: string;
+}
 
-export const LoginForm = () => {
-  const router = useRouter();
-  const { login } = useAuth();
-
+export const Login = ({
+  onSubmit,
+  loading = false,
+  error,
+}: LoginProps) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [status, setStatus] = useState<LoginStatus>("idle");
 
-  const isLoading = status === "loading";
-  const isSuccess = status === "success";
-  const isBusy = isLoading || isSuccess;
-
-  const handleSubmit = async (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-
-    if (isBusy) return;
-
-    setError("");
-    setStatus("loading");
-
-    try {
-      const result = await login(email.trim(), password);
-
-      if (!result.success) {
-        setError(result.error || "Invalid email or password.");
-        setStatus("idle");
-        return;
-      }
-
-      if (!result.user) {
-        setError(
-          "Login succeeded, but your account could not be loaded."
-        );
-        setStatus("idle");
-        return;
-      }
-
-      let destination: string;
-
-      if (result.user.role === "admin") {
-        destination = "/admin";
-      } else if (result.user.role === "user") {
-        destination = "/client";
-      } else {
-        setError(
-          "Your account has an invalid role. Please contact support."
-        );
-        setStatus("idle");
-        return;
-      }
-
-      setStatus("success");
-
-      // Keep the success feedback visible before navigating.
-      await new Promise<void>((resolve) => {
-        window.setTimeout(resolve, 2000);
-      });
-
-      router.replace(destination);
-    } catch {
-      setError(
-        "Something went wrong while signing in. Please try again."
-      );
-      setStatus("idle");
-    }
+    void onSubmit(email, password);
   };
 
   return (
-    <div className="flex min-h-full flex-col">
-      <AuthBrand />
-
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{
-          duration: 0.5,
-          delay: 0.12,
-          ease: [0.22, 1, 0.36, 1],
-        }}
-        className="mx-auto mt-9 w-full max-w-[380px] px-1 sm:mt-12"
-      >
-        {/* Heading */}
-        <div className="mb-7">
-          <h1 className="text-2xl font-semibold tracking-[-0.045em] text-neutral-950">
-            Welcome back
-          </h1>
-
-          <p className="mt-2 max-w-[300px] text-[13px] leading-6 text-neutral-500">
-            Sign in to manage your account, projects, and updates.
+    <AuthLayout
+      title="Welcome back."
+      description="Your workspace is right where you left it. Sign in to see what's happening."
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-[#94A3B8]">
+            Having trouble getting in?
           </p>
+
+          <a
+            href="mailto:info@artisanerytech.com"
+            className="group inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] transition-colors hover:text-[#568F83]"
+          >
+            Talk to our team
+            <MoveUpRight
+              size={13}
+              className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+            />
+          </a>
+        </div>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-7">
+        <div className="flex items-center justify-between border-b border-[#0F172A]/10 pb-4">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#64748B]">
+            Sign in to continue
+          </span>
+
+          <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#568F83]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#5FB3A2]" />
+            Secure connection
+          </span>
         </div>
 
-        {/* Status feedback */}
-        <AnimatePresence mode="wait">
-          {isSuccess && (
-            <motion.div
-              key="success"
-              role="status"
-              aria-live="polite"
-              initial={{ opacity: 0, y: 8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.2 }}
-              className="mb-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4"
-            >
-              <CheckCircle2
-                size={20}
-                className="mt-0.5 shrink-0 text-emerald-600"
-              />
+        {/* Fields */}
+        <div className="space-y-5">
+          <EmailField
+            label="Email address"
+            name="email"
+            placeholder="name@company.com"
+            value={email}
+            onChange={setEmail}
+          />
 
-              <div>
-                <p className="text-sm font-semibold text-emerald-900">
-                  Login successful
-                </p>
-                <p className="mt-1 text-xs leading-5 text-emerald-800">
-                  You’re signed in. Taking you to your dashboard…
-                </p>
-              </div>
-            </motion.div>
-          )}
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <label
+                htmlFor="password"
+                className="text-xs font-semibold text-[#334155]"
+              >
+                Password
+              </label>
 
-          {error && (
-            <motion.div
-              key="error"
-              role="alert"
-              initial={{ opacity: 0, y: -5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs leading-5 text-red-700"
-            >
-              {error}
-            </motion.div>
-          )}
-        </AnimatePresence>
+              <Link
+                href="/forgot-password"
+                className="text-xs font-semibold text-[#568F83] underline decoration-[#5FB3A2]/40 underline-offset-4 transition-colors hover:text-[#0F172A]"
+              >
+                Forgot password?
+              </Link>
+            </div>
 
-        {/* Login form */}
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="space-y-4">
-            <AuthInput
-              id="email"
-              label="Email address"
-              type="email"
-              placeholder="you@company.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              disabled={isBusy}
-            />
-
-            <PasswordInput
-              id="password"
-              label="Password"
+            <PasswordField
+              label=""
+              name="password"
               placeholder="Enter your password"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-              disabled={isBusy}
+              onChange={setPassword}
             />
           </div>
+        </div>
 
-          <div className="flex justify-end -mt-1">
-            <Link
-              href="/forgot-password"
-              className="text-xs font-medium text-neutral-500 transition-colors hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2"
-            >
-              Forgot password?
-            </Link>
-          </div>
-
-          <motion.button
-            type="submit"
-            disabled={isBusy}
-            whileHover={!isBusy ? { y: -1 } : undefined}
-            whileTap={!isBusy ? { scale: 0.99 } : undefined}
-            className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-neutral-950 px-4 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-neutral-800 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-75"
+        {/* Error feedback */}
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-red-200/80 bg-red-50 px-4 py-3"
           >
-            {isLoading ? (
-              <>
-                <LoaderCircle size={17} className="animate-spin" />
-                <span>Signing you in…</span>
-              </>
-            ) : isSuccess ? (
-              <>
-                <CheckCircle2 size={17} />
-                <span>Login successful</span>
-              </>
-            ) : (
-              <>
-                <span>Sign in to your account</span>
-                <ArrowRight
-                  size={16}
-                  className="transition-transform duration-200 group-hover:translate-x-0.5"
-                />
-              </>
-            )}
-          </motion.button>
+            <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-red-500" />
+            <p className="text-xs leading-5 text-red-700">{error}</p>
+          </div>
+        )}
 
-          <p className="text-center text-[11px] leading-5 text-neutral-400">
-            Your account access is protected. Sign in using your registered
-            credentials.
-          </p>
-        </form>
-      </motion.div>
+        {/* Submit */}
+        <div className="space-y-4">
+          <button
+            type="submit"
+            disabled={loading}
+            className="group relative flex h-[54px] w-full items-center justify-between overflow-hidden rounded-xl bg-[#0F172A] px-5 py-4 text-sm font-semibold text-white transition-all duration-300 hover:bg-[#1B2944] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <span className="relative z-10">
+              {loading ? "Signing you in..." : "Continue to workspace"}
+            </span>
 
-      <div className="mt-auto pt-10">
-        <AuthFooter />
-      </div>
-    </div>
+            <span className="relative z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-[#5FB3A2] text-[#0F172A] transition-transform duration-300 group-hover:translate-x-1">
+              {loading ? (
+                <LoaderCircle size={16} className="animate-spin" />
+              ) : (
+                <ArrowRight size={17} />
+              )}
+            </span>
+
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 right-0 w-0 bg-[#1B2944] transition-all duration-500 group-hover:w-full"
+            />
+          </button>
+
+          <div className="flex items-center justify-center gap-2">
+            <ShieldCheck size={13} className="text-[#5FB3A2]" />
+            <p className="text-[10px] text-[#94A3B8]">
+              Your account and project information stay private.
+            </p>
+          </div>
+        </div>
+      </form>
+    </AuthLayout>
   );
 };

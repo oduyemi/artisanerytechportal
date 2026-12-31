@@ -1,62 +1,199 @@
+
 import { NextResponse } from "next/server";
 import { cookies, headers } from "next/headers";
-import jwt from "jsonwebtoken";
-import User from "@/models/user.model";
+import jwt, { type JwtPayload } from "jsonwebtoken";
 import bcrypt from "bcryptjs";
-
+import User from "@/models/user.model";
 
 export type Role = "user" | "admin";
 
 
-export interface JwtPayload {
+export interface AuthUser {
+  _id: string;
+  fname: string;
+  lname: string;
+  email: string;
+  phone: string;
+  role: Role;
+  image: string | null;
+  imagePublicId: string | null;
+  firstLogin: boolean;
+  lastLogin: Date | null;
+}
+
+interface TokenPayload extends JwtPayload {
   userId: string;
   role: Role;
 }
 
+const AUTH_COOKIE = "token";
+const JWT_ISSUER = "admin-portal";
+const JWT_AUDIENCE = "admin-users";
+const TOKEN_EXPIRES_IN = "7d";
+const COOKIE_MAX_AGE = 7 * 24 * 60 * 60;
 
-export const verifyToken = (
-  token: string
-): JwtPayload | null => {
+const isValidRole = (value: unknown): value is Role =>
+  value === "user" || value === "admin";
+
+const getJwtSecret = (): string => {
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret || secret.length < 32) {
+    throw new Error(
+      "JWT_SECRET must be configured and at least 32 characters long."
+    );
+  }
+
+  return secret;
+};
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+};
+
+const serializeUser = (user: any): AuthUser => ({
+  _id: user._id.toString(),
+  fname: user.fname,
+  lname: user.lname,
+  email: user.email,
+  phone: user.phone,
+  role: user.role,
+  image: user.image ?? null,
+  imagePublicId: user.imagePublicId ?? null,
+  firstLogin: user.firstLogin,
+  lastLogin: user.lastLogin ?? null,
+});
+
+export const createToken = (user: {
+  _id: unknown;
+  role: Role;
+}): string => {
+  return jwt.sign(
+    {
+      userId: String(user._id),
+      role: user.role,
+    },
+    getJwtSecret(),
+    {
+      algorithm: "HS256",
+      expiresIn: TOKEN_EXPIRES_IN,
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
+    }
+  );
+};
+
+export const verifyToken = (token: string): TokenPayload | null => {
   try {
-    return jwt.verify(
-      token,
-      process.env.JWT_SECRET!
-    ) as JwtPayload;
+    const decoded = jwt.verify(token, getJwtSecret(), {
+      algorithms: ["HS256"],
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
+    });
+
+    if (
+      typeof decoded === "string" ||
+      typeof decoded.userId !== "string" ||
+      !decoded.userId ||
+      !isValidRole(decoded.role)
+    ) {
+      return null;
+    }
+
+    return decoded as TokenPayload;
   } catch {
     return null;
   }
 };
 
 
-export const getCurrentUser = async () => {
-  const headerList = await headers();
-  let token: string | undefined;
-  const authHeader = headerList.get("authorization");
-  if (authHeader?.startsWith("Bearer ")) {
-    token = authHeader.substring(7);
+
+
+const getToken = async (request?: Request): Promise<string | null> => {
+  let authorization: string | null = null;
+  let cookieToken: string | null = null;
+
+  if (request) {
+    authorization = request.headers.get("authorization");
+
+    const cookieHeader = request.headers.get("cookie");
+
+    if (cookieHeader) {
+      const tokenCookie = cookieHeader
+        .split(";")
+        .map((cookie) => cookie.trim())
+        .find((cookie) => cookie.startsWith(`${AUTH_COOKIE}=`));
+
+      if (tokenCookie) {
+        const value = tokenCookie.slice(AUTH_COOKIE.length + 1);
+
+        try {
+          cookieToken = decodeURIComponent(value) || null;
+        } catch {
+          cookieToken = value || null;
+        }
+      }
+    }
+  } else {
+    const [headerList, cookieStore] = await Promise.all([
+      headers(),
+      cookies(),
+    ]);
+
+    authorization = headerList.get("authorization");
+    cookieToken = cookieStore.get(AUTH_COOKIE)?.value ?? null;
   }
 
-  if (!token) {
-    token = (await cookies()).get("token")?.value;
+  if (authorization?.startsWith("Bearer ")) {
+    const bearerToken = authorization.slice(7).trim();
+
+    if (bearerToken) return bearerToken;
   }
 
-  if (!token) {
-    return null;
-  }
-
-  const decoded = verifyToken(token);
-  if (!decoded) {
-    return null;
-  }
-  return await User.findById(decoded.userId)
-    .select("-password");
+  return cookieToken;
 };
 
 
-export const requireRole = (user: any, roles: Role[]) => {
-  if (!user || !roles.includes(user.role)) {
+
+export const getCurrentUser = async (
+  request?: Request
+): Promise<AuthUser | null> => {
+  const token = await getToken(request);
+
+  if (!token) return null;
+
+  const decoded = verifyToken(token);
+
+  if (!decoded) return null;
+
+  const user = await User.findById(decoded.userId)
+    .select("-password")
+    .lean();
+
+  if (!user || !isValidRole(user.role)) {
+    return null;
+  }
+
+  return serializeUser(user);
+};
+
+export const requireRole = (
+  user: AuthUser | null,
+  roles: Role[]
+): NextResponse | null => {
+  if (!user) {
     return NextResponse.json(
-      { error: "Forbidden" },
+      { error: "Authentication required." },
+      { status: 401 }
+    );
+  }
+
+  if (!roles.includes(user.role)) {
+    return NextResponse.json(
+      { error: "You do not have permission to access this resource." },
       { status: 403 }
     );
   }
@@ -64,84 +201,120 @@ export const requireRole = (user: any, roles: Role[]) => {
   return null;
 };
 
-
 export async function handleLogin(req: Request) {
   try {
-    const { email, password } = await req.json();
-    if (!email || !password) {
+    const body = await req.json().catch(() => null);
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json(
-        {
-          error: "Email and password are required",
-        },
+        { error: "Invalid request body." },
         { status: 400 }
       );
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
-    const user = await User.findOne({email: normalizedEmail}).select("+password");
-    if (!user) {
+    const email =
+      typeof body.email === "string"
+        ? body.email.trim().toLowerCase()
+        : "";
+
+    const password =
+      typeof body.password === "string"
+        ? body.password
+        : "";
+
+    if (!email || !password) {
       return NextResponse.json(
-        {
-          error: "Invalid email or password",
-        },
+        { error: "Email and password are required." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      email.length > 254 ||
+      password.length > 128 ||
+      !/^\S+@\S+\.\S+$/.test(email)
+    ) {
+      return NextResponse.json(
+        { error: "Invalid credentials." },
         { status: 401 }
       );
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
+    const user = await User.findOne({ email }).select("+password");
+
+    if (!user || !user.password) {
       return NextResponse.json(
-        {
-          error: "Invalid email or password",
-        },
+        { error: "Invalid credentials." },
         { status: 401 }
       );
     }
 
-    user.lastLogin = new Date();
-    await user.save();
-    const token = jwt.sign(
-      {
-        userId: user._id.toString(),
-        role: user.role,
-      },
-      process.env.JWT_SECRET!,
-      {
-        expiresIn: "7d",
-      }
+    const passwordMatches = await bcrypt.compare(
+      password,
+      user.password
     );
 
-    const response = NextResponse.json({
-      message: "Login successful",
-      user: {
-        _id: user._id,
-        fname: user.fname,
-        lname: user.lname,
-        email: user.email,
-        role: user.role,
-        image: user.image,
-      },
+    if (!passwordMatches) {
+      return NextResponse.json(
+        { error: "Invalid credentials." },
+        { status: 401 }
+      );
+    }
 
+    if (!isValidRole(user.role)) {
+      return NextResponse.json(
+        { error: "Invalid account permissions." },
+        { status: 403 }
+      );
+    }
+
+    const lastLogin = new Date();
+
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { lastLogin } }
+    );
+
+    user.lastLogin = lastLogin;
+
+    const token = createToken({
+      _id: user._id,
+      role: user.role,
+    });
+
+    const response = NextResponse.json({
+      success: true,
+      user: serializeUser(user),
       firstLogin: user.firstLogin,
     });
 
-    response.cookies.set("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7,
-      path: "/",
+    response.cookies.set(AUTH_COOKIE, token, {
+      ...cookieOptions,
+      maxAge: COOKIE_MAX_AGE,
     });
 
     return response;
   } catch (error) {
-    console.error("LOGIN ERROR:", error);
+    console.error("Authentication error:", error);
 
     return NextResponse.json(
-      {
-        error: "Internal server error",
-      },
+      { error: "Unable to process your request at this time." },
       { status: 500 }
     );
   }
+}
+
+export const handleLogout = async () => {
+  const response = NextResponse.json({
+    success: true,
+    message: "Logged out successfully.",
+  });
+
+  response.cookies.set(AUTH_COOKIE, "", {
+    ...cookieOptions,
+    maxAge: 0,
+    expires: new Date(0),
+  });
+
+  return response;
 };

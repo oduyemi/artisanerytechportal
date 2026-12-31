@@ -1,150 +1,193 @@
-
 import { NextRequest, NextResponse } from "next/server";
-import { dbConnect } from "@/utils/db";
-import bcrypt from "bcryptjs";
-import crypto from "crypto";
 import User from "@/models/user.model";
-import { sendOnboardingMail } from "@/helper/sendOnboardingMail";
-import { getCurrentUser } from "@/utils/auth";
+import AdminInvitation from "@/models/invitation.model";
+import { dbConnect } from "@/utils/db";
+import { getCurrentUser, requireRole } from "@/utils/auth";
+import {
+  generateTemporaryPassword,
+  generateInvitationOtp,
+  hashSecret,
+  getExpiration,
+  generateSetupToken,
+  hashSetupToken,
+} from "@/utils/invitation";
+import { sendAccountInvitationMail } from "@/helper/sendOnboardingMail";
 
+const INVITATION_TTL_MINUTES = 45;
 
-type Role = "user" | "admin";
-
+const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: NextRequest) {
   try {
     await dbConnect();
     const currentUser = await getCurrentUser();
+    if (!currentUser) {
+      return NextResponse.json(
+        { success: false, message: "Authentication required." },
+        { status: 401 }
+      );
+    }
+    
+    const authError = requireRole(currentUser, ["admin"]);
+    if (authError) {return authError}
     const body = await req.json();
-    const {fname, lname, email, role}: {
-      fname?: string;
-      lname?: string;
-      email?: string;
-      role?: Role;
-    } = body;
+    const fname = String(body.fname || "").trim();
+    const lname = String(body.lname || "").trim();
+    const email = String(body.email || "").trim().toLowerCase();
+    const phone = String(body.phone || "").trim();
+    const role = body.role;
 
-    if (
-      typeof fname !== "string" ||
-      typeof lname !== "string" ||
-      typeof email !== "string" ||
-      !fname.trim() ||
-      !lname.trim() ||
-      !email.trim()
-    ) {
+    if (!fname || !lname || !email || !phone || !role) {
       return NextResponse.json(
-        {
-          error:
-            "First name, last name and email are required.",
-        },
+        { success: false, message: "Please provide all required fields." },
         { status: 400 }
       );
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
-    const requestedRole: Role = role ?? "user";
-    if (
-      requestedRole !== "user" &&
-      requestedRole !== "admin"
-    ) {
+    if (!validEmail.test(email)) {
       return NextResponse.json(
-        {
-          error:
-            "Invalid role. Role must be either user or admin.",
-        },
+        { success: false, message: "Please provide a valid email address." },
         { status: 400 }
       );
     }
-    const existingAccountCount = await User.countDocuments();
-    const isFirstAccount = existingAccountCount === 0;
-    if (isFirstAccount) {
-      return NextResponse.json(
-        {
-          error:
-            "No administrator exists. Initialize the first administrator using a secure bootstrap procedure.",
-        },
-        { status: 403 }
-      );
-    }
 
-    if (!currentUser || currentUser.role !== "admin") {
+    if (!["admin", "user"].includes(role)) {
       return NextResponse.json(
-        {
-          error:
-            "Forbidden. Only administrators can create accounts.",
-        },
-        { status: 403 }
+        { success: false, message: "Invalid account role." },
+        { status: 400 }
       );
     }
 
     const existingUser = await User.findOne({
-      email: normalizedEmail,
-    });
+      $or: [{ email }, { phone }],
+    }).select("_id email phone");
 
     if (existingUser) {
+      const message =
+        existingUser.email === email
+          ? "An account with this email address already exists."
+          : "An account with this phone number already exists.";
+
+      return NextResponse.json(
+        { success: false, message },
+        { status: 409 }
+      );
+    }
+
+    // Remove an expired pending invitation for this email, if one exists.
+    await AdminInvitation.deleteMany({
+      email,
+      expiresAt: { $lte: new Date() },
+    });
+
+    const existingInvitation = await AdminInvitation.findOne({ email });
+
+    if (existingInvitation) {
       return NextResponse.json(
         {
-          error:
-            "An account with this email already exists.",
+          success: false,
+          message: "An invitation has already been sent to this email address.",
         },
         { status: 409 }
       );
     }
 
-    const temporaryCode = crypto.randomBytes(4).toString("hex");
-    const hashedPassword = await bcrypt.hash(
-      temporaryCode,
-      12
-    );
+    const temporaryPassword = generateTemporaryPassword();
+    const otp = generateInvitationOtp();
+    const setupToken = generateSetupToken();
 
-    const newUser = await User.create({
-      fname: fname.trim(),
-      lname: lname.trim(),
-      email: normalizedEmail,
-      password: hashedPassword,
-      role: requestedRole,
-      firstLogin: true,
+    const invitation = await AdminInvitation.create({
+      fname,
+      lname,
+      email,
+      phone,
+      role,
+      temporaryPasswordHash: await hashSecret(temporaryPassword),
+      invitationOtpHash: await hashSecret(otp),
+      expiresAt: getExpiration(INVITATION_TTL_MINUTES),
+      attempts: 0,
+      setupTokenHash: await hashSetupToken(setupToken),
+      setupExpiresAt: getExpiration(INVITATION_TTL_MINUTES),
+      verifiedAt: null,
+      createdBy: currentUser._id,
     });
 
-    let emailSent = true;
-    try {
-      await sendOnboardingMail(
-        newUser.email,
-        temporaryCode,
-        newUser.role,
-        newUser.fname
-      );
-    } catch (emailError) {
-      emailSent = false;
-
-      console.error(
-        "ONBOARDING EMAIL ERROR:",
-        emailError
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "");
+    if (!appUrl) {
+      await AdminInvitation.findByIdAndDelete(invitation._id);
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Application URL is not configured.",
+        },
+        { status: 500 }
       );
     }
+    
+    const setupUrl = `${appUrl}/activate-account?token=${encodeURIComponent(
+      setupToken
+    )}`;
+
+    try {
+      await sendAccountInvitationMail({
+        recipient: email,
+        fname,
+        otp,
+        activationUrl: setupUrl,
+        role,
+        expiresInMinutes: INVITATION_TTL_MINUTES,
+      });
+    } catch (emailError) {
+      await AdminInvitation.findByIdAndDelete(invitation._id);
+      throw emailError;
+    }
+
     return NextResponse.json(
       {
-        message: emailSent
-          ? `${requestedRole === "admin" ? "Administrator" : "User"} account created successfully.`
-          : "Account created, but the onboarding email could not be sent. Please retry the invitation.",
-
-        emailSent,
-
-        user: {
-          _id: newUser._id,
-          fname: newUser.fname,
-          lname: newUser.lname,
-          email: newUser.email,
-          role: newUser.role,
-          firstLogin: newUser.firstLogin,
+        success: true,
+        message: `The ${role === "admin" ? "administrator" : "user"} invitation has been sent successfully.`,
+        data: {
+          id: invitation._id,
+          email,
+          role,
+          expiresAt: invitation.expiresAt,
         },
+        ...(process.env.NODE_ENV !== "production" && {
+          development: {
+            otp,
+            setupToken,
+            setupUrl,
+          },
+        }),
       },
       { status: 201 }
     );
-  } catch (error) {
-    console.error("REGISTER ERROR:", error);
+  } catch (error: unknown) {
+    console.error("Account invitation error:", error);
+
+    // Handles a duplicate-email race between simultaneous requests.
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === 11000
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "An invitation already exists for this email address.",
+        },
+        { status: 409 }
+      );
+    }
+
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Unable to send the invitation.";
 
     return NextResponse.json(
-      { error: "Internal server error" },
+      { success: false, message },
       { status: 500 }
     );
   }

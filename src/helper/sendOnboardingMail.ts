@@ -1,448 +1,308 @@
 import { escapeHtml } from "@/utils/escapeHtml";
 import { sendEmailWithRetry } from "./emailLogic";
 
-type UserRole = "user" | "admin";
 
-const PORTAL_URL = "https://portal.oduyemi.dev";
-const LOGIN_URL = "https://portal.oduyemi.dev/login";
+const APP_NAME = "Artisanery Tech";
+const BRAND_COLOR = "#0F172A";
+const INVITATION_TTL_MINUTES = 45;
 
-export const sendOnboardingMail = async (
-  recipient: string,
-  code: string,
-  role: UserRole,
-  fname: string
-) => {
-  const safeName = escapeHtml(fname);
-  const safeCode = escapeHtml(code);
 
-  const roleLabel = role === "admin" ? "Administrator" : "Client";
+export type AccountRole = "admin" | "user";
+
+
+interface AccountInvitationMailParams {
+  recipient: string;
+  fname: string;
+  otp: string;
+  activationUrl: string;
+  role: AccountRole;
+  expiresInMinutes?: number;
+}
+
+interface AccountOnboardingMailParams {
+  recipient: string;
+  fname: string;
+  loginUrl: string;
+  role: AccountRole;
+}
+
+const getRoleDetails = (role: AccountRole) => {
+  if (role === "admin") {
+    return {
+      accountName: "administrator account",
+      accountTitle: "Administrator",
+      teamName: "Admin Team",
+      invitationSubject: `Administrator Invitation — ${APP_NAME}`,
+      onboardingSubject: `Welcome to the ${APP_NAME} Admin Team`,
+      invitationDescription: `
+        You have been invited to join the
+        <strong>${APP_NAME} Admin Team</strong>.
+        We're pleased to welcome you and look forward to having you
+        contribute to the team.
+      `,
+      onboardingDescription: `
+        Congratulations! Your administrator account has been successfully
+        activated, and your permanent password has been set.
+      `,
+      accessDescription: `
+        You can now access your administrator dashboard using your email
+        address and the password you created during activation.
+      `,
+    };
+  }
+
+  return {
+    accountName: "user account",
+    accountTitle: "User",
+    teamName: APP_NAME,
+    invitationSubject: `Account Invitation — ${APP_NAME}`,
+    onboardingSubject: `Welcome to ${APP_NAME}!`,
+    invitationDescription: `
+      You have been invited to create an account with
+      <strong>${APP_NAME}</strong>.
+      We're pleased to welcome you and look forward to having you
+      as part of our community.
+    `,
+    onboardingDescription: `
+      Congratulations! Your ${APP_NAME} account has been successfully
+      activated, and your permanent password has been set.
+    `,
+    accessDescription: `
+      You can now sign in to your account using your email address
+      and the password you created during activation.
+    `,
+  };
+};
+
+
+export const sendAccountInvitationMail = async ({
+  recipient,
+  fname,
+  otp,
+  activationUrl,
+  role,
+  expiresInMinutes = INVITATION_TTL_MINUTES,
+}: AccountInvitationMailParams) => {
+  const safeFname = escapeHtml(fname);
+  const safeOtp = escapeHtml(otp);
+  const safeActivationUrl = escapeHtml(activationUrl);
+
+  const roleDetails = getRoleDetails(role);
 
   const htmlContent = `
-    <!DOCTYPE html>
-    <html lang="en">
-      <head>
-        <meta charset="UTF-8" />
-        <meta
-          name="viewport"
-          content="width=device-width, initial-scale=1.0"
-        />
+    <div style="
+      font-family: Arial, sans-serif;
+      color: #222;
+      line-height: 1.7;
+      max-width: 600px;
+      margin: 0 auto;
+    ">
+      <div style="border-bottom: 3px solid ${BRAND_COLOR}; padding-bottom: 16px;">
+        <h2 style="color: ${BRAND_COLOR}; margin-bottom: 0;">
+          You're invited to join ${APP_NAME}
+        </h2>
+      </div>
 
-        <title>Your Òduyémi Portal Access</title>
-      </head>
+      <p>Hello ${safeFname},</p>
 
-      <body
-        style="
-          margin: 0;
-          padding: 0;
-          background-color: #f7f7f7;
-          font-family: Arial, Helvetica, sans-serif;
-          color: #222222;
-        "
-      >
-        <table
-          role="presentation"
-          width="100%"
-          cellpadding="0"
-          cellspacing="0"
-          border="0"
+      <p>
+        ${roleDetails.invitationDescription}
+      </p>
+
+      <p>
+        To activate your ${roleDetails.accountName}, complete the
+        verification process using the activation code below.
+      </p>
+
+      <div style="
+        background: #f4f7ff;
+        border: 1px solid #dce6ff;
+        border-radius: 10px;
+        padding: 24px;
+        margin: 24px 0;
+        text-align: center;
+      ">
+        <p style="margin: 0 0 10px; font-weight: bold;">
+          Your activation code
+        </p>
+
+        <div style="
+          font-size: 32px;
+          font-weight: bold;
+          letter-spacing: 8px;
+          color: ${BRAND_COLOR};
+        ">
+          ${safeOtp}
+        </div>
+
+        <p style="font-size: 13px; color: #666; margin-bottom: 0;">
+          This code expires in ${expiresInMinutes} minutes.
+        </p>
+      </div>
+
+      <h3 style="color: ${BRAND_COLOR};">Activate your account</h3>
+
+      <ol style="padding-left: 20px;">
+        <li>Click the button below to open your account activation page.</li>
+        <li>Enter the six-digit activation code from this email.</li>
+        <li>Create and confirm your permanent password.</li>
+        <li>Return to the login page and sign in with your new password.</li>
+      </ol>
+
+      <p style="text-align: center; margin: 30px 0;">
+        <a
+          href="${safeActivationUrl}"
           style="
-            width: 100%;
-            background-color: #f7f7f7;
-            padding: 40px 16px;
+            display: inline-block;
+            background: ${BRAND_COLOR};
+            color: #ffffff;
+            text-decoration: none;
+            padding: 14px 28px;
+            border-radius: 7px;
+            font-weight: bold;
           "
         >
-          <tr>
-            <td align="center">
+          Activate My Account
+        </a>
+      </p>
 
-              <!-- Main Container -->
-              <table
-                role="presentation"
-                width="100%"
-                cellpadding="0"
-                cellspacing="0"
-                border="0"
-                style="
-                  max-width: 600px;
-                  width: 100%;
-                  background-color: #ffffff;
-                  border: 1px solid #e5e5e5;
-                "
-              >
+      <p style="font-size: 13px; color: #666;">
+        If the button doesn't work, copy and paste this link into your browser:
+        <br />
+        <a href="${safeActivationUrl}" style="color: ${BRAND_COLOR};">
+          ${safeActivationUrl}
+        </a>
+      </p>
 
-                <!-- Header -->
-                <tr>
-                  <td
-                    style="
-                      padding: 28px 32px;
-                      border-bottom: 1px solid #eeeeee;
-                    "
-                  >
-                    <div
-                      style="
-                        font-size: 17px;
-                        font-weight: 700;
-                        letter-spacing: -0.5px;
-                        color: #111111;
-                      "
-                    >
-                      òduyémi/
-                    </div>
+      <div style="
+        border-left: 3px solid #f4be28;
+        padding: 12px 16px;
+        background: #fffbef;
+        margin: 24px 0;
+      ">
+        <strong>Important:</strong>
+        <p style="margin: 5px 0 0;">
+          Your invitation and activation code expire after
+          ${expiresInMinutes} minutes. If your invitation expires,
+          please contact your administrator for a new invitation.
+        </p>
+      </div>
 
-                    <div
-                      style="
-                        margin-top: 5px;
-                        font-size: 9px;
-                        color: #999999;
-                        letter-spacing: 0.08em;
-                        text-transform: uppercase;
-                      "
-                    >
-                      Artisanery Tech Studio
-                    </div>
-                  </td>
-                </tr>
+      <p>
+        If you weren't expecting this invitation, you can safely ignore
+        this email.
+      </p>
 
-                <!-- Content -->
-                <tr>
-                  <td
-                    style="
-                      padding: 40px 32px 36px;
-                    "
-                  >
+      <p>
+        We look forward to having you on board.
+      </p>
 
-                    <!-- Eyebrow -->
-                    <div
-                      style="
-                        margin-bottom: 12px;
-                        font-size: 9px;
-                        font-weight: 600;
-                        letter-spacing: 0.14em;
-                        text-transform: uppercase;
-                        color: #999999;
-                      "
-                    >
-                      Portal invitation
-                    </div>
+      <p>
+        Best regards,<br />
+        <strong>${APP_NAME} Team</strong>
+      </p>
 
-                    <!-- Heading -->
-                    <h1
-                      style="
-                        margin: 0;
-                        font-size: 28px;
-                        line-height: 1.15;
-                        letter-spacing: -0.04em;
-                        font-weight: 600;
-                        color: #111111;
-                      "
-                    >
-                      Welcome, ${safeName}.
-                    </h1>
+      <hr style="border: 0; border-top: 1px solid #eee; margin-top: 32px;" />
 
-                    <p
-                      style="
-                        margin: 16px 0 0;
-                        font-size: 13px;
-                        line-height: 1.7;
-                        color: #666666;
-                      "
-                    >
-                      Your Òduyémi project portal account has been
-                      created. You can use the portal to stay connected
-                      with your projects, tasks, files, messages and
-                      project updates.
-                    </p>
-
-                    <!-- Account Details -->
-                    <table
-                      role="presentation"
-                      width="100%"
-                      cellpadding="0"
-                      cellspacing="0"
-                      border="0"
-                      style="
-                        margin-top: 28px;
-                        background-color: #fafafa;
-                        border: 1px solid #eeeeee;
-                      "
-                    >
-                      <tr>
-                        <td
-                          style="
-                            padding: 18px 20px;
-                          "
-                        >
-                          <div
-                            style="
-                              font-size: 8px;
-                              font-weight: 600;
-                              letter-spacing: 0.12em;
-                              text-transform: uppercase;
-                              color: #999999;
-                            "
-                          >
-                            Account type
-                          </div>
-
-                          <div
-                            style="
-                              margin-top: 5px;
-                              font-size: 12px;
-                              font-weight: 600;
-                              color: #222222;
-                            "
-                          >
-                            ${roleLabel}
-                          </div>
-                        </td>
-                      </tr>
-                    </table>
-
-                    <!-- Access Code -->
-                    <div
-                      style="
-                        margin-top: 30px;
-                      "
-                    >
-                      <div
-                        style="
-                          font-size: 10px;
-                          font-weight: 600;
-                          color: #333333;
-                        "
-                      >
-                        Your temporary access code
-                      </div>
-
-                      <div
-                        style="
-                          margin-top: 10px;
-                          padding: 18px;
-                          background-color: #f5f5f5;
-                          border: 1px solid #dedede;
-                          text-align: center;
-                        "
-                      >
-                        <span
-                          style="
-                            font-family: Arial, Helvetica, sans-serif;
-                            font-size: 25px;
-                            font-weight: 700;
-                            letter-spacing: 4px;
-                            color: #111111;
-                          "
-                        >
-                          ${safeCode}
-                        </span>
-                      </div>
-
-                      <p
-                        style="
-                          margin: 10px 0 0;
-                          font-size: 9px;
-                          line-height: 1.6;
-                          color: #999999;
-                        "
-                      >
-                        This is a temporary access code. Please change
-                        your password after signing in.
-                      </p>
-                    </div>
-
-                    <!-- CTA -->
-                    <table
-                      role="presentation"
-                      cellpadding="0"
-                      cellspacing="0"
-                      border="0"
-                      style="
-                        margin-top: 30px;
-                      "
-                    >
-                      <tr>
-                        <td
-                          align="center"
-                          style="
-                            background-color: #111111;
-                          "
-                        >
-                          <a
-                            href="${LOGIN_URL}"
-                            target="_blank"
-                            style="
-                              display: inline-block;
-                              padding: 13px 24px;
-                              font-size: 10px;
-                              font-weight: 600;
-                              color: #ffffff;
-                              text-decoration: none;
-                            "
-                          >
-                            Sign in to your portal →
-                          </a>
-                        </td>
-                      </tr>
-                    </table>
-
-                    <!-- Portal URL -->
-                    <p
-                      style="
-                        margin: 16px 0 0;
-                        font-size: 9px;
-                        line-height: 1.6;
-                        color: #999999;
-                      "
-                    >
-                      Or visit
-                      <a
-                        href="${PORTAL_URL}"
-                        target="_blank"
-                        style="
-                          color: #555555;
-                          text-decoration: underline;
-                        "
-                      >
-                        portal.oduyemi.dev
-                      </a>
-                    </p>
-
-                    <!-- What happens next -->
-                    <div
-                      style="
-                        margin-top: 34px;
-                        padding-top: 25px;
-                        border-top: 1px solid #eeeeee;
-                      "
-                    >
-                      <div
-                        style="
-                          font-size: 10px;
-                          font-weight: 600;
-                          color: #222222;
-                        "
-                      >
-                        What you can do in the portal
-                      </div>
-
-                      <p
-                        style="
-                          margin: 10px 0 0;
-                          font-size: 10px;
-                          line-height: 1.8;
-                          color: #777777;
-                        "
-                      >
-                        Track your projects, review tasks, access project
-                        files, exchange messages, receive notifications
-                        and stay up to date with your project's progress.
-                      </p>
-                    </div>
-
-                    ${
-                      role === "admin"
-                        ? `
-                          <div
-                            style="
-                              margin-top: 24px;
-                              padding: 14px 16px;
-                              background-color: #fafafa;
-                              border-left: 2px solid #111111;
-                            "
-                          >
-                            <p
-                              style="
-                                margin: 0;
-                                font-size: 10px;
-                                line-height: 1.7;
-                                color: #666666;
-                              "
-                            >
-                              Your account has been granted
-                              <strong style="color: #222222;">
-                                administrator access
-                              </strong>.
-                              Please keep your credentials secure.
-                            </p>
-                          </div>
-                        `
-                        : ""
-                    }
-
-                    <!-- Closing -->
-                    <p
-                      style="
-                        margin: 32px 0 0;
-                        font-size: 11px;
-                        line-height: 1.7;
-                        color: #555555;
-                      "
-                    >
-                      I look forward to working with you.
-                    </p>
-
-                    <p
-                      style="
-                        margin: 18px 0 0;
-                        font-size: 11px;
-                        line-height: 1.6;
-                        color: #555555;
-                      "
-                    >
-                      Best regards,<br />
-                      <strong style="color: #222222;">
-                        Kofoworola
-                      </strong>
-                    </p>
-
-                  </td>
-                </tr>
-
-                <!-- Footer -->
-                <tr>
-                  <td
-                    style="
-                      padding: 20px 32px;
-                      border-top: 1px solid #eeeeee;
-                      background-color: #fafafa;
-                    "
-                  >
-                    <p
-                      style="
-                        margin: 0;
-                        font-size: 8px;
-                        line-height: 1.6;
-                        color: #999999;
-                        text-align: center;
-                      "
-                    >
-                      Secure · Private · Professional
-                    </p>
-
-                    <p
-                      style="
-                        margin: 6px 0 0;
-                        font-size: 8px;
-                        color: #b0b0b0;
-                        text-align: center;
-                      "
-                    >
-                      © ${new Date().getFullYear()} Òduyémi ·
-                      Artisanery Tech Studio
-                    </p>
-                  </td>
-                </tr>
-
-              </table>
-
-            </td>
-          </tr>
-        </table>
-      </body>
-    </html>
+      <p style="font-size: 12px; color: #888; text-align: center;">
+        ${APP_NAME} · Stay updated on your project.
+      </p>
+    </div>
   `;
 
   await sendEmailWithRetry(
     recipient,
-    "Your Òduyémi / Artisanery Tech Project Portal Access",
+    roleDetails.invitationSubject,
+    htmlContent
+  );
+};
+
+
+export const sendOnboardingMail = async ({
+  recipient,
+  fname,
+  loginUrl,
+  role,
+}: AccountOnboardingMailParams) => {
+  const safeFname = escapeHtml(fname);
+  const safeLoginUrl = escapeHtml(loginUrl);
+
+  const roleDetails = getRoleDetails(role);
+
+  const htmlContent = `
+    <div style="
+      font-family: Arial, sans-serif;
+      color: #222;
+      line-height: 1.7;
+      max-width: 600px;
+      margin: 0 auto;
+    ">
+      <div style="border-bottom: 3px solid ${BRAND_COLOR}; padding-bottom: 16px;">
+        <h2 style="color: ${BRAND_COLOR}; margin-bottom: 0;">
+          Welcome to ${APP_NAME}!
+        </h2>
+      </div>
+
+      <p>Hi ${safeFname},</p>
+
+      <p>
+        ${roleDetails.onboardingDescription}
+      </p>
+
+      <div style="
+        background: #f0f7f0;
+        border: 1px solid #d6ead6;
+        border-radius: 10px;
+        padding: 20px;
+        margin: 24px 0;
+      ">
+        <h3 style="color: #216e39; margin-top: 0;">
+          Your account is ready
+        </h3>
+
+        <p style="margin-bottom: 0;">
+          ${roleDetails.accessDescription}
+        </p>
+      </div>
+
+      <p style="text-align: center; margin: 30px 0;">
+        <a
+          href="${safeLoginUrl}"
+          style="
+            display: inline-block;
+            background: ${BRAND_COLOR};
+            color: #ffffff;
+            text-decoration: none;
+            padding: 14px 28px;
+            border-radius: 7px;
+            font-weight: bold;
+          "
+        >
+          Sign In to Your Account
+        </a>
+      </p>
+
+      <p>
+        Thank you for joining ${APP_NAME}.
+        We look forward to having you with us.
+      </p>
+
+      <p>
+        Best regards,<br />
+        <strong>${APP_NAME} Team</strong>
+      </p>
+
+      <hr style="border: 0; border-top: 1px solid #eee; margin-top: 32px;" />
+
+      <p style="font-size: 12px; color: #888; text-align: center;">
+        ${APP_NAME} · Stay updated with your project.
+      </p>
+    </div>
+  `;
+
+  await sendEmailWithRetry(
+    recipient,
+    roleDetails.onboardingSubject,
     htmlContent
   );
 };

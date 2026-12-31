@@ -4,7 +4,7 @@ export const sendEmailWithRetry = async (
   to: string,
   subject: string,
   html: string,
-  retries = 2
+  retries = 3
 ) => {
   let attempt = 0;
 
@@ -12,16 +12,10 @@ export const sendEmailWithRetry = async (
     try {
       await sendEmail(to, subject, html);
       return;
-    } catch (error) {
+    } catch (err) {
       attempt++;
-
-      if (attempt >= retries) {
-        throw error;
-      }
-
-      await new Promise((resolve) =>
-        setTimeout(resolve, 1000)
-      );
+      if (attempt >= retries) throw err;
+      await new Promise(r => setTimeout(r, 1500));
     }
   }
 };

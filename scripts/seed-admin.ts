@@ -1,93 +1,120 @@
-import dotenv from "dotenv";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+import dotenv from "dotenv";
 import User from "../src/models/user.model";
 
+
 dotenv.config({ path: ".env.local" });
+dotenv.config();
 
 const MONGODB_URI = process.env.MONGODB_URI;
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const ADMIN_FNAME = process.env.ADMIN_FNAME;
 const ADMIN_LNAME = process.env.ADMIN_LNAME;
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
+const ADMIN_PHONE = process.env.ADMIN_PHONE;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+
+const BCRYPT_ROUNDS = Number(process.env.BCRYPT_ROUNDS || 12);
 
 async function seedAdmin() {
-  if (!MONGODB_URI) {
-    throw new Error(
-      "MONGODB_URI is not defined. Check your .env.local file."
-    );
-  }
-
-  if (!ADMIN_EMAIL) {
-    throw new Error(
-      "ADMIN_EMAIL is not defined. Check your .env.local file."
-    );
-  }
-
-  if (!ADMIN_PASSWORD) {
-    throw new Error(
-      "ADMIN_PASSWORD is not defined. Check your .env.local file."
-    );
-  }
-
-  if (ADMIN_PASSWORD.length < 8) {
-    throw new Error(
-      "ADMIN_PASSWORD must be at least 8 characters long."
-    );
-  }
-
-  const email = ADMIN_EMAIL.trim().toLowerCase();
-
-  console.log("Connecting to MongoDB...");
-
-  await mongoose.connect(MONGODB_URI);
-
-  console.log("Connected to MongoDB.");
-
   try {
-    const existingAdmin = await User.findOne({
-      email,
-    });
+    // Validate environment variables.
+    if (
+      !MONGODB_URI ||
+      !ADMIN_FNAME ||
+      !ADMIN_LNAME ||
+      !ADMIN_EMAIL ||
+      !ADMIN_PHONE ||
+      !ADMIN_PASSWORD
+    ) {
+      throw new Error(
+        "Missing required environment variables. Check your .env.local file."
+      );
+    }
+
+    const email = ADMIN_EMAIL.trim().toLowerCase();
+    const phone = ADMIN_PHONE.trim();
+    const password = ADMIN_PASSWORD;
+
+    // Validate credentials.
+    if (password.length < 12 || password.length > 128) {
+      throw new Error(
+        "Admin password must be between 12 and 128 characters."
+      );
+    }
+
+    if (!Number.isInteger(BCRYPT_ROUNDS) || BCRYPT_ROUNDS < 10) {
+      throw new Error("BCRYPT_ROUNDS must be an integer of at least 10.");
+    }
+
+    console.log("Connecting to MongoDB...");
+
+    await mongoose.connect(MONGODB_URI);
+
+    console.log("Connected to MongoDB.");
+
+    // Prevent accidental creation of additional bootstrap admins.
+    const existingAdmin = await User.findOne({ role: "admin" }).lean();
 
     if (existingAdmin) {
-      if (existingAdmin.role !== "admin") {
-        throw new Error(
-          `An account already exists for ${email}, but it is not an administrator.`
-        );
-      }
-
-      console.log(`Admin already exists: ${email}`);
+      console.log(
+        "An administrator already exists. Bootstrap cancelled."
+      );
       return;
     }
 
-    const hashedPassword = await bcrypt.hash(ADMIN_PASSWORD, 12);
+    // Prevent duplicate email or phone.
+    const existingUser = await User.findOne({
+      $or: [{ email }, { phone }],
+    }).lean();
+
+    if (existingUser) {
+      throw new Error(
+        "A user with this email address or phone number already exists."
+      );
+    }
+
+    console.log("Hashing administrator password...");
+
+    const hashedPassword = await bcrypt.hash(
+      password,
+      BCRYPT_ROUNDS
+    );
 
     const admin = await User.create({
-      fname: ADMIN_FNAME?.trim() || "Admin",
-      lname: ADMIN_LNAME?.trim() || "User",
+      fname: ADMIN_FNAME.trim(),
+      lname: ADMIN_LNAME.trim(),
       email,
+      phone,
       password: hashedPassword,
       role: "admin",
       firstLogin: false,
+      lastLogin: null,
     });
 
-    console.log("");
-    console.log("=================================");
-    console.log("Administrator created successfully");
-    console.log("=================================");
-    console.log(`ID:    ${admin._id}`);
-    console.log(`Name:  ${admin.fname} ${admin.lname}`);
+    console.log("\nAdministrator created successfully!");
+    console.log("-----------------------------------");
+    console.log(`Name: ${admin.fname} ${admin.lname}`);
     console.log(`Email: ${admin.email}`);
-    console.log(`Role:  ${admin.role}`);
-    console.log("=================================");
-    console.log("");
+    console.log(`Role: ${admin.role}`);
+    console.log("-----------------------------------");
+    console.log("You can now log in using your admin credentials.");
+  } catch (error) {
+    console.error("\nAdmin seeding failed:");
+
+    if (error instanceof Error) {
+      console.error(error.message);
+    } else {
+      console.error(error);
+    }
+
+    process.exitCode = 1;
   } finally {
-    await mongoose.disconnect();
-    console.log("MongoDB connection closed.");
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.disconnect();
+      console.log("MongoDB connection closed.");
+    }
   }
 }
 
-seedAdmin().catch((error) => {
-  console.error("ADMIN SEED ERROR:", error);
-  process.exit(1);
-});
+seedAdmin();

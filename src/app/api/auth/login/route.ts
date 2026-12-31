@@ -4,12 +4,13 @@ import { dbConnect } from "@/utils/db";
 export async function POST(req: Request) {
   try {
     await dbConnect();
-    return handleLogin(req);
+
+    return await handleLogin(req);
   } catch (error) {
-    console.error("LOGIN ROUTE ERROR:", error);
+    console.error("Login route error:", error);
 
     return Response.json(
-      { error: "Internal server error" },
+      { error: "Unable to process login at this time." },
       { status: 500 }
     );
   }

@@ -1,80 +1,89 @@
+
 import { NextRequest, NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
-import User from "@/models/user.model";
 import { dbConnect } from "@/utils/db";
 import { getCurrentUser } from "@/utils/auth";
+import User from "@/models/user.model";
+import bcrypt from "bcryptjs";
+
+const BCRYPT_ROUNDS = 12;
 
 export async function PATCH(req: NextRequest) {
   try {
     await dbConnect();
-    const currentUser = await getCurrentUser();
+    const currentUser = await getCurrentUser(req);
     if (!currentUser) {
       return NextResponse.json(
-        { error: "Unauthorized" },
+        { error: "Unauthorized." },
         { status: 401 }
       );
     }
 
-    const body = await req.json();
-    const {currentPassword, newPassword}: {
-      currentPassword?: string;
-      newPassword?: string;
-    } = body;
+    const body = await req.json().catch(() => null);
 
-    if (!currentPassword || !newPassword) {
+    const currentPassword =
+      typeof body?.currentPassword === "string"
+        ? body.currentPassword
+        : "";
+
+    const newPassword =
+      typeof body?.newPassword === "string"
+        ? body.newPassword
+        : "";
+
+    const confirmPassword =
+      typeof body?.confirmPassword === "string"
+        ? body.confirmPassword
+        : "";
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
       return NextResponse.json(
-        {
-          error:
-            "Current password and new password are required.",
-        },
+        { error: "All fields are required." },
         { status: 400 }
       );
     }
 
-    if (newPassword.length < 8) {
+    if (newPassword !== confirmPassword) {
       return NextResponse.json(
-        {
-          error:
-            "New password must contain at least 8 characters.",
-        },
+        { error: "New passwords do not match." },
         { status: 400 }
       );
     }
 
-    const user = await User.findById(
-      currentUser._id
-    ).select("+password");
-
-    if (!user) {
+    if (newPassword.length < 12 || newPassword.length > 128) {
       return NextResponse.json(
-        { error: "User not found." },
-        { status: 404 }
-      );
-    }
-
-    const passwordMatches =
-      await bcrypt.compare(
-        currentPassword,
-        user.password
-      );
-
-    if (!passwordMatches) {
-      return NextResponse.json(
-        {
-          error:
-            "Your current password is incorrect.",
-        },
+        { error: "Password must be between 12 and 128 characters." },
         { status: 400 }
       );
     }
 
-    const samePassword =
-      await bcrypt.compare(
-        newPassword,
-        user.password
-      );
+    const user = await User.findById(currentUser._id)
+      .select("+password");
 
-    if (samePassword) {
+    if (!user || !user.password) {
+      return NextResponse.json(
+        { error: "Unable to verify account credentials." },
+        { status: 401 }
+      );
+    }
+
+    const isCurrentPasswordValid = await bcrypt.compare(
+      currentPassword,
+      user.password
+    );
+
+    if (!isCurrentPasswordValid) {
+      return NextResponse.json(
+        { error: "Your current password is incorrect." },
+        { status: 400 }
+      );
+    }
+
+    const isSamePassword = await bcrypt.compare(
+      newPassword,
+      user.password
+    );
+
+    if (isSamePassword) {
       return NextResponse.json(
         {
           error:
@@ -86,22 +95,36 @@ export async function PATCH(req: NextRequest) {
 
     user.password = await bcrypt.hash(
       newPassword,
-      12
+      BCRYPT_ROUNDS
     );
+
+    // Invalidate outstanding password-reset credentials.
+    user.passwordResetTokenHash = null;
+    user.passwordResetExpiresAt = null;
 
     await user.save();
 
-    return NextResponse.json({
-      message: "Password updated successfully.",
+    const response = NextResponse.json({
+      success: true,
+      message:
+        "Your password has been updated successfully. Please log in again.",
     });
+
+    response.cookies.set("token", "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+      expires: new Date(0),
+    });
+
+    return response;
   } catch (error) {
-    console.error(
-      "UPDATE PASSWORD ERROR:",
-      error
-    );
+    console.error("UPDATE PASSWORD ERROR:", error);
 
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Unable to update your password." },
       { status: 500 }
     );
   }
