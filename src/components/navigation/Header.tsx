@@ -1,10 +1,9 @@
-
 "use client";
-
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Menu, X } from "lucide-react";
+
 
 const navLinks = [
   { label: "Overview", href: "#top" },
@@ -14,13 +13,11 @@ const navLinks = [
 
 export const Header = () => {
   const [menuOpen, setMenuOpen] = useState(false);
-
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <header className="relative z-50 border-b border-[#0F172A]/[0.06] bg-[#F8F7F4]">
+    <header className="sticky top-0 z-50 border-b border-[#0F172A]/[0.06] bg-[#F8F7F4]/95 shadow-[0_4px_18px_rgba(15,23,42,0.035)] backdrop-blur-xl">
       <div className="mx-auto flex h-[76px] max-w-[1400px] items-center justify-between px-6 sm:px-10 lg:px-24">
-        {/* Brand */}
         <Link
           href="/"
           aria-label="Artisanery Tech home"
@@ -38,7 +35,10 @@ export const Header = () => {
         </Link>
 
         {/* Desktop navigation */}
-        <nav className="hidden items-center gap-9 md:flex">
+        <nav
+          aria-label="Main navigation"
+          className="hidden items-center gap-9 md:flex"
+        >
           {navLinks.map((link) => (
             <Link
               key={link.label}
@@ -66,7 +66,8 @@ export const Header = () => {
           type="button"
           aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={menuOpen}
-          onClick={() => setMenuOpen(!menuOpen)}
+          aria-controls="mobile-navigation"
+          onClick={() => setMenuOpen((previous) => !previous)}
           className="relative z-50 flex h-10 w-10 items-center justify-center rounded-full border border-[#0F172A]/10 text-[#0F172A] transition-colors hover:bg-[#F4F2EE] md:hidden"
         >
           {menuOpen ? <X size={19} /> : <Menu size={19} />}
@@ -75,13 +76,17 @@ export const Header = () => {
 
       {/* Mobile navigation */}
       <div
-        className={`absolute left-0 right-0 top-full border-b border-[#0F172A]/10 bg-[#F8F7F4] px-6 shadow-lg shadow-[#0F172A]/[0.04] transition-all duration-300 md:hidden ${
+        id="mobile-navigation"
+        className={`absolute left-0 right-0 top-full border-b border-[#0F172A]/10 bg-[#F8F7F4]/[0.98] px-6 shadow-lg shadow-[#0F172A]/[0.04] backdrop-blur-xl transition-all duration-300 md:hidden ${
           menuOpen
             ? "visible translate-y-0 opacity-100"
             : "invisible -translate-y-2 opacity-0"
         }`}
       >
-        <nav className="mx-auto flex max-w-[1400px] flex-col py-5">
+        <nav
+          aria-label="Mobile navigation"
+          className="mx-auto flex max-w-[1400px] flex-col py-5"
+        >
           {navLinks.map((link) => (
             <Link
               key={link.label}
