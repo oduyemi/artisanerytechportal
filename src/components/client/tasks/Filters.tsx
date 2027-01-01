@@ -1,7 +1,9 @@
 
 "use client";
 
-export type TaskFilter = "all" | "pending" | "completed";
+import type { TaskStatus } from "./index";
+
+export type TaskFilter = "all" | TaskStatus;
 
 interface TaskFiltersProps {
   activeFilter: TaskFilter;
@@ -13,8 +15,11 @@ const filters: {
   label: string;
 }[] = [
   { id: "all", label: "All tasks" },
-  { id: "pending", label: "Pending" },
-  { id: "completed", label: "Completed" },
+  { id: "Pending", label: "Pending" },
+  { id: "In Progress", label: "In progress" },
+  { id: "Completed", label: "Completed" },
+  { id: "On Hold", label: "On hold" },
+  { id: "Cancelled", label: "Cancelled" },
 ];
 
 export const TaskFilters = ({

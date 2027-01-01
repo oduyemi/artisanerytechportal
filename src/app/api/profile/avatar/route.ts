@@ -27,13 +27,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (currentUser.role !== "admin") {
-      return NextResponse.json(
-        { error: "Administrator access required." },
-        { status: 403 }
-      );
-    }
-
     const formData = await request.formData();
     const file = formData.get("file");
     if (!(file instanceof File)) {

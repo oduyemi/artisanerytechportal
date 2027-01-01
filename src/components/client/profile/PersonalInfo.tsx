@@ -1,16 +1,21 @@
-
 "use client";
-
-import { FormEvent, useEffect, useState } from "react";
-import { Check, LoaderCircle, UserRound } from "lucide-react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { Camera, Check, LoaderCircle, UserRound, X } from "lucide-react";
 import { motion } from "framer-motion";
-import { ProfileAvatar } from "./Avatar";
 import type { AuthUser } from "@/context/AuthContext";
 
 interface PersonalInformationProps {
   user: AuthUser;
   onSaved?: () => Promise<AuthUser | null>;
 }
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+const ALLOWED_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
 
 export const PersonalInformation = ({
   user,
@@ -27,6 +32,16 @@ export const PersonalInformation = ({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [uploadSuccess, setUploadSuccess] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const accountRole =
+    user.role === "admin" ? "Administrator" : "Client";
+
   useEffect(() => {
     setFirstName(user.fname ?? "");
     setLastName(user.lname ?? "");
@@ -35,6 +50,91 @@ export const PersonalInformation = ({
       (user as AuthUser & { phone?: string }).phone ?? ""
     );
   }, [user]);
+
+  useEffect(() => {
+    return () => {
+      if (preview) {
+        URL.revokeObjectURL(preview);
+      }
+    };
+  }, [preview]);
+
+  const handlePhotoSelection = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    setUploadError("");
+    setUploadSuccess(false);
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      setUploadError(
+        "Only JPG, PNG and WebP images are supported."
+      );
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size === 0 || file.size > MAX_FILE_SIZE) {
+      setUploadError(
+        "Your image must be between 1 byte and 5 MB."
+      );
+      event.target.value = "";
+      return;
+    }
+
+    const localPreview = URL.createObjectURL(file);
+    setPreview(localPreview);
+    setUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch("/api/profile/avatar", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data?.error || "Unable to upload your profile photo."
+        );
+      }
+
+      if (onSaved) {
+        await onSaved();
+      }
+
+      setPreview(null);
+      setUploadSuccess(true);
+
+      window.setTimeout(() => {
+        setUploadSuccess(false);
+      }, 3000);
+    } catch (error) {
+      console.error("PROFILE PHOTO UPLOAD ERROR:", error);
+
+      setPreview(null);
+
+      setUploadError(
+        error instanceof Error
+          ? error.message
+          : "Unable to upload your profile photo."
+      );
+    } finally {
+      setUploading(false);
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
 
   const handleSubmit = async (
     event: FormEvent<HTMLFormElement>
@@ -90,8 +190,18 @@ export const PersonalInformation = ({
     }
   };
 
+  const avatarInitials =
+    [user.fname, user.lname]
+      .filter(Boolean)
+      .map((part) => part.charAt(0))
+      .join("")
+      .toUpperCase() || "U";
+
+  const avatarImage = preview || user.image;
+
   return (
     <div className="max-w-[680px]">
+      {/* Heading */}
       <div className="mb-7">
         <div className="flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full bg-[#5FB3A2]" />
@@ -111,44 +221,129 @@ export const PersonalInformation = ({
       </div>
 
       {/* Profile identity */}
-      <div className="mb-8 flex flex-col gap-4 rounded-[16px] border border-[#E9E6E0] bg-[#F9F8F6] p-4 sm:flex-row sm:items-center sm:p-5">
-        <ProfileAvatar
-          fname={user.fname}
-          lname={user.lname}
-          image={user.image}
-        />
+      <div className="mb-8 rounded-[16px] border border-[#E9E6E0] bg-[#F9F8F6] p-4 sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          {/* Avatar */}
+          <div className="relative h-[76px] w-[76px] shrink-0">
+            <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-[20px] bg-[#0F172A] text-lg font-semibold tracking-wide text-white">
+              {avatarImage ? (
+                <img
+                  src={avatarImage}
+                  alt={`${user.fname ?? "User"} profile`}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                avatarInitials
+              )}
+            </div>
 
-        <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#98A2B3]">
-            Profile identity
-          </p>
+            <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-[3px] border-[#F9F8F6] bg-[#5FB3A2] text-white">
+              <Check size={12} strokeWidth={2.5} />
+            </span>
+          </div>
 
-          <p className="mt-1 truncate text-sm font-semibold text-[#0F172A]">
-            {[user.fname, user.lname].filter(Boolean).join(" ") ||
-              "Your account"}
-          </p>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#98A2B3]">
+              Profile identity
+            </p>
 
-          <p className="mt-1 text-xs text-[#667085]">
-            Client account
-          </p>
+            <p className="mt-1 truncate text-sm font-semibold text-[#0F172A]">
+              {[user.fname, user.lname].filter(Boolean).join(" ") ||
+                "Your account"}
+            </p>
+
+            <p className="mt-1 text-xs text-[#667085]">
+              {accountRole} account
+            </p>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handlePhotoSelection}
+                disabled={uploading}
+                className="hidden"
+                aria-label="Choose profile photo"
+              />
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-3.5 text-xs font-semibold text-white transition-all hover:bg-[#1B2942] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {uploading ? (
+                  <>
+                    <LoaderCircle
+                      size={14}
+                      className="animate-spin"
+                    />
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    <Camera size={14} />
+                    {user.image ? "Change photo" : "Upload photo"}
+                  </>
+                )}
+              </button>
+
+              <span className="text-[10px] text-[#98A2B3]">
+                JPG, PNG or WebP · Max 5 MB
+              </span>
+            </div>
+          </div>
+
+          <div className="sm:ml-auto">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEBE5] bg-[#EDF5F0] px-3 py-1.5 text-[10px] font-medium text-[#397B62]">
+              <UserRound size={12} />
+              Account profile
+            </span>
+          </div>
         </div>
 
-        <div className="sm:ml-auto">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEBE5] bg-[#EDF5F0] px-3 py-1.5 text-[10px] font-medium text-[#397B62]">
-            <UserRound size={12} />
-            Account profile
-          </span>
-        </div>
+        {/* Upload feedback */}
+        {uploadError && (
+          <div
+            role="alert"
+            className="mt-4 flex items-start gap-2 rounded-xl border border-[#EED9D8] bg-[#F8EEEE] px-3.5 py-3"
+          >
+            <X
+              size={14}
+              className="mt-0.5 shrink-0 text-[#B65B58]"
+            />
+            <p className="text-xs leading-5 text-[#A14E4B]">
+              {uploadError}
+            </p>
+          </div>
+        )}
+
+        {uploadSuccess && (
+          <motion.div
+            initial={{ opacity: 0, y: 3 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-4 flex items-center gap-2 text-xs font-medium text-[#397B62]"
+            role="status"
+          >
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#EDF5F0]">
+              <Check size={12} strokeWidth={2.2} />
+            </span>
+            Your profile photo has been updated.
+          </motion.div>
+        )}
       </div>
 
+      {/* Personal information form */}
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <div className="mb-4">
             <h4 className="text-sm font-semibold text-[#0F172A]">
               Contact details
             </h4>
+
             <p className="mt-1 text-xs text-[#98A2B3]">
-              The information associated with your client account.
+              The information associated with your account.
             </p>
           </div>
 
@@ -228,7 +423,10 @@ export const PersonalInformation = ({
           >
             {saving ? (
               <>
-                <LoaderCircle size={14} className="animate-spin" />
+                <LoaderCircle
+                  size={14}
+                  className="animate-spin"
+                />
                 Saving changes...
               </>
             ) : (
@@ -264,7 +462,9 @@ const FormField = ({
     <label className="block">
       <span className="mb-2 block text-xs font-medium text-[#344054]">
         {label}
-        {required && <span className="ml-1 text-[#5FB3A2]">*</span>}
+        {required && (
+          <span className="ml-1 text-[#5FB3A2]">*</span>
+        )}
       </span>
 
       <input

@@ -1,3 +1,4 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 
@@ -28,7 +29,9 @@ export async function PATCH(
 ) {
   try {
     await dbConnect();
+
     const currentUser = await getCurrentUser();
+
     if (!currentUser) {
       return NextResponse.json(
         {
@@ -39,11 +42,37 @@ export async function PATCH(
       );
     }
 
-    const { id } = await context.params;
+    // Only authenticated clients and administrators can update tasks.
+    if (
+      currentUser.role !== "admin" &&
+      currentUser.role !== "user"
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Forbidden.",
+        },
+        { status: 403 }
+      );
+    }
 
     if (
-      !mongoose.Types.ObjectId.isValid(id)
+      !mongoose.Types.ObjectId.isValid(
+        currentUser._id
+      )
     ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Invalid user account.",
+        },
+        { status: 401 }
+      );
+    }
+
+    const { id } = await context.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json(
         {
           success: false,
@@ -53,9 +82,43 @@ export async function PATCH(
       );
     }
 
-    const body = await req.json();
-    const status = body.status as TaskStatus;
-    if (!VALID_STATUSES.includes(status)) {
+    // Validate request body.
+    let body: Record<string, unknown>;
+
+    try {
+      const parsedBody = await req.json();
+
+      if (
+        !parsedBody ||
+        typeof parsedBody !== "object" ||
+        Array.isArray(parsedBody)
+      ) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Invalid request body.",
+          },
+          { status: 400 }
+        );
+      }
+
+      body = parsedBody as Record<string, unknown>;
+    } catch {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Invalid JSON request body.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const status = body.status;
+
+    if (
+      typeof status !== "string" ||
+      !VALID_STATUSES.includes(status as TaskStatus)
+    ) {
       return NextResponse.json(
         {
           success: false,
@@ -84,12 +147,11 @@ export async function PATCH(
      *
      * Admins can update any task.
      *
-     * Clients can only update the status of tasks
-     * assigned to them.
+     * Clients can only update tasks assigned
+     * to their own account.
      */
 
-    const isAdmin =
-      currentUser.role === "admin";
+    const isAdmin = currentUser.role === "admin";
 
     const isAssignedUser =
       task.assignedUser?.toString() ===
@@ -105,37 +167,48 @@ export async function PATCH(
       );
     }
 
-    task.status = status;
+    /**
+     * --------------------------------------------------
+     * UPDATE STATUS
+     * --------------------------------------------------
+     */
 
-    if (status === "Completed") {
+    const nextStatus = status as TaskStatus;
+
+    task.status = nextStatus;
+
+    if (nextStatus === "Completed") {
+      // Preserve the original completion timestamp.
       task.completedAt =
         task.completedAt || new Date();
     } else {
+      // Clear completion timestamp when reopened.
       task.completedAt = undefined;
     }
 
     await task.save();
 
-    const updatedTask =
-      await Task.findById(task._id)
-        .populate(
-          "project",
-          "title"
-        )
-        .populate(
-          "assignedUser",
-          "fname lname email image role"
-        )
-        .populate(
-          "createdBy",
-          "fname lname email image role"
-        )
-        .lean();
+    /**
+     * --------------------------------------------------
+     * RETURN POPULATED TASK
+     * --------------------------------------------------
+     */
+
+    const updatedTask = await Task.findById(task._id)
+      .populate("project", "title")
+      .populate(
+        "assignedUser",
+        "fname lname email image role"
+      )
+      .populate(
+        "createdBy",
+        "fname lname email image role"
+      )
+      .lean();
 
     return NextResponse.json({
       success: true,
-      message:
-        "Task status updated successfully.",
+      message: "Task status updated successfully.",
       data: updatedTask,
       task: updatedTask,
     });
@@ -148,8 +221,7 @@ export async function PATCH(
     return NextResponse.json(
       {
         success: false,
-        error:
-          "Unable to update task status.",
+        error: "Unable to update task status.",
       },
       { status: 500 }
     );

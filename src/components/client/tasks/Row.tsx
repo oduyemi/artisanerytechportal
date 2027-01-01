@@ -7,12 +7,23 @@ import {
   Check,
   Clock3,
   FolderKanban,
+  LoaderCircle,
 } from "lucide-react";
-import type { ClientTask } from "./index";
+import type { ClientTask, TaskStatus } from "./index";
 
 interface TaskRowProps {
   task: ClientTask;
+  updating: boolean;
+  onStatusChange: (taskId: string, status: TaskStatus) => void;
 }
+
+const statuses: TaskStatus[] = [
+  "Pending",
+  "In Progress",
+  "Completed",
+  "On Hold",
+  "Cancelled",
+];
 
 const formatDate = (value?: string) => {
   if (!value) return "No due date";
@@ -36,7 +47,6 @@ const getDueState = (value?: string, completed?: boolean) => {
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-
   due.setHours(0, 0, 0, 0);
 
   if (due < today) return "overdue";
@@ -45,7 +55,19 @@ const getDueState = (value?: string, completed?: boolean) => {
   return "upcoming";
 };
 
-export const TaskRow = ({ task }: TaskRowProps) => {
+const statusStyles: Record<TaskStatus, string> = {
+  Pending: "bg-[#F8F2E7] text-[#A77B32]",
+  "In Progress": "bg-[#EAF1FB] text-[#426AAB]",
+  Completed: "bg-[#EDF5F0] text-[#397B62]",
+  "On Hold": "bg-[#F1EFF8] text-[#7663A5]",
+  Cancelled: "bg-[#F8EEEE] text-[#A34E4B]",
+};
+
+export const TaskRow = ({
+  task,
+  updating,
+  onStatusChange,
+}: TaskRowProps) => {
   const completed = task.status === "Completed";
   const dueState = getDueState(task.dueDate, completed);
 
@@ -74,7 +96,7 @@ export const TaskRow = ({ task }: TaskRowProps) => {
             ? "border-[#5FB3A2] bg-[#5FB3A2] text-white"
             : "border-[#D9D6CF] bg-white text-transparent",
         ].join(" ")}
-        aria-label={completed ? "Completed task" : "Pending task"}
+        aria-label={completed ? "Completed task" : "Task not completed"}
       >
         {completed && <Check size={14} strokeWidth={2.5} />}
       </div>
@@ -122,6 +144,7 @@ export const TaskRow = ({ task }: TaskRowProps) => {
             ) : (
               <CalendarDays size={13} />
             )}
+
             {task.dueDate
               ? dueState === "overdue"
                 ? `Overdue · ${formatDate(task.dueDate)}`
@@ -133,16 +156,40 @@ export const TaskRow = ({ task }: TaskRowProps) => {
         </div>
       </div>
 
-      <span
-        className={[
-          "mt-0.5 inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[10px] font-semibold sm:px-3 sm:text-[11px]",
-          completed
-            ? "bg-[#EDF5F0] text-[#397B62]"
-            : "bg-[#F8F2E7] text-[#A77B32]",
-        ].join(" ")}
-      >
-        {task.status}
-      </span>
+      <div className="mt-0.5 flex shrink-0 items-center gap-1.5">
+        {updating && (
+          <LoaderCircle
+            size={13}
+            className="animate-spin text-[#5FB3A2]"
+            aria-label="Updating status"
+          />
+        )}
+
+        <label className="sr-only" htmlFor={`task-status-${task.id}`}>
+          Update status for {task.title}
+        </label>
+
+        <select
+          id={`task-status-${task.id}`}
+          value={task.status}
+          disabled={updating}
+          onChange={(event) =>
+            onStatusChange(task.id, event.target.value as TaskStatus)
+          }
+          className={[
+            "max-w-[125px] cursor-pointer appearance-none rounded-full border-0 px-2.5 py-1.5 text-[10px] font-semibold outline-none transition sm:max-w-none sm:px-3 sm:text-[11px]",
+            statusStyles[task.status],
+            "focus-visible:ring-2 focus-visible:ring-[#5FB3A2] focus-visible:ring-offset-2",
+            "disabled:cursor-wait disabled:opacity-60",
+          ].join(" ")}
+        >
+          {statuses.map((status) => (
+            <option key={status} value={status}>
+              {status}
+            </option>
+          ))}
+        </select>
+      </div>
     </motion.article>
   );
 };

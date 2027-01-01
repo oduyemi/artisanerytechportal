@@ -1,6 +1,4 @@
-
 "use client";
-
 import {
   AlertCircle,
   ArrowUpRight,
@@ -14,16 +12,17 @@ import {
   RefreshCw,
   Sparkles,
 } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { TaskFilters, TaskFilter } from "./Filters";
-import { TaskList } from "./List";
+import { TaskFilters, type TaskFilter } from "./Filters";import { TaskList } from "./List";
 import { CreateTask } from "./CreateTask";
+
+export type TaskStatus =
+  | "Pending"
+  | "In Progress"
+  | "Completed"
+  | "On Hold"
+  | "Cancelled";
 
 export interface ClientTask {
   id: string;
@@ -33,7 +32,7 @@ export interface ClientTask {
   projectName: string;
   projectType: string;
   dueDate?: string;
-  status: "Pending" | "Completed";
+  status: TaskStatus;
   createdAt?: string;
   completedAt?: string;
 }
@@ -48,12 +47,7 @@ interface ApiTask {
     type?: string;
   } | null;
   dueDate?: string | null;
-  status:
-    | "Pending"
-    | "In Progress"
-    | "Completed"
-    | "On Hold"
-    | "Cancelled";
+  status: TaskStatus;
   createdAt?: string;
   completedAt?: string | null;
 }
@@ -73,7 +67,7 @@ const normalizeTask = (task: ApiTask): ClientTask => ({
   projectName: task.project?.title || "General task",
   projectType: task.project?.type || "Project",
   dueDate: task.dueDate || undefined,
-  status: task.status === "Completed" ? "Completed" : "Pending",
+  status: task.status,
   createdAt: task.createdAt,
   completedAt: task.completedAt || undefined,
 });
@@ -311,6 +305,8 @@ export const TasksDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
+  const [statusFeedback, setStatusFeedback] = useState<{type: "error" | "success"; message: string} | null>(null);
 
   const fetchTasks = useCallback(async () => {
     const isInitialLoad = tasks.length === 0;
@@ -366,28 +362,99 @@ export const TasksDashboard = () => {
     () => tasks.filter((task) => task.status === "Pending").length,
     [tasks]
   );
-
+  
   const completedCount = useMemo(
     () => tasks.filter((task) => task.status === "Completed").length,
     [tasks]
   );
 
   const filteredTasks = useMemo(() => {
-    if (activeFilter === "pending") {
-      return tasks.filter((task) => task.status === "Pending");
+    if (activeFilter === "all") {
+      return tasks;
     }
-
-    if (activeFilter === "completed") {
-      return tasks.filter((task) => task.status === "Completed");
-    }
-
-    return tasks;
+  
+    return tasks.filter((task) => task.status === activeFilter);
   }, [activeFilter, tasks]);
 
   const completionRate =
     tasks.length > 0
       ? Math.round((completedCount / tasks.length) * 100)
       : 0;
+
+      const updateTaskStatus = useCallback(
+        async (taskId: string, status: TaskStatus) => {
+          const currentTask = tasks.find((task) => task.id === taskId);
+      
+          if (!currentTask || currentTask.status === status || updatingTaskId) {
+            return;
+          }
+      
+          const previousStatus = currentTask.status;
+      
+          setUpdatingTaskId(taskId);
+          setStatusFeedback(null);
+      
+          try {
+            const response = await fetch(`/api/tasks/${taskId}/status`, {
+              method: "PATCH",
+              credentials: "include",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ status }),
+            });
+      
+            const data = await response.json();
+      
+            if (!response.ok || data.success === false) {
+              throw new Error(
+                data.error || data.message || "Unable to update task status."
+              );
+            }
+      
+            const updatedStatus: TaskStatus =
+              data.task?.status || data.data?.status || status;
+      
+            setTasks((previousTasks) =>
+              previousTasks.map((task) =>
+                task.id === taskId
+                  ? {
+                      ...task,
+                      status: updatedStatus,
+                      completedAt:
+                        updatedStatus === "Completed"
+                          ? data.task?.completedAt ||
+                            data.data?.completedAt ||
+                            task.completedAt ||
+                            new Date().toISOString()
+                          : undefined,
+                    }
+                  : task
+              )
+            );
+      
+            setStatusFeedback({
+              type: "success",
+              message: `Task status updated to ${updatedStatus}.`,
+            });
+          } catch (err) {
+            console.error("UPDATE TASK STATUS ERROR:", err);
+      
+            setStatusFeedback({
+              type: "error",
+              message:
+                err instanceof Error
+                  ? err.message
+                  : "Unable to update task status. Please try again.",
+            });
+      
+            void previousStatus;
+          } finally {
+            setUpdatingTaskId(null);
+          }
+        },
+        [tasks, updatingTaskId]
+      );
 
   return (
     <section className="min-h-full w-full bg-[#F8F7F4] text-[#0F172A]">
@@ -471,6 +538,14 @@ export const TasksDashboard = () => {
 
           <div className="absolute inset-x-0 bottom-0 h-[3px] bg-gradient-to-r from-[#5FB3A2] via-[#76C6B3] to-transparent" />
         </header>
+
+        {statusFeedback && (
+          <FeedbackBanner
+            type={statusFeedback.type}
+            message={statusFeedback.message}
+            onDismiss={() => setStatusFeedback(null)}
+          />
+        )}
 
         {/* Statistics */}
         <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
@@ -672,7 +747,11 @@ export const TasksDashboard = () => {
                 onReset={() => setActiveFilter("all")}
               />
             ) : (
-              <TaskList tasks={filteredTasks} />
+              <TaskList
+                tasks={filteredTasks}
+                updatingTaskId={updatingTaskId}
+                onStatusChange={updateTaskStatus}
+              />
             )}
 
             {/* List footer */}

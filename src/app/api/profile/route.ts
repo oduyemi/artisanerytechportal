@@ -6,9 +6,7 @@ import { getCurrentUser } from "@/utils/auth";
 export async function GET() {
   try {
     await dbConnect();
-
     const currentUser = await getCurrentUser();
-
     if (!currentUser) {
       return NextResponse.json(
         { error: "Unauthorized" },

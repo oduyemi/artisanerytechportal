@@ -1,4 +1,5 @@
 "use client";
+
 import { motion } from "framer-motion";
 
 export type ProjectTab =
@@ -26,8 +27,8 @@ export function ProjectTabs({
   onChange,
 }: ProjectTabsProps) {
   return (
-    <div className="border-b border-[#ededed]">
-      <div className="flex items-center gap-6 overflow-x-auto">
+    <div className="border-b border-[#E9E6E0]">
+      <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
         {tabs.map((tab) => {
           const active = tab === activeTab;
 
@@ -36,11 +37,12 @@ export function ProjectTabs({
               key={tab}
               type="button"
               onClick={() => onChange(tab)}
+              aria-current={active ? "page" : undefined}
               className={[
-                "relative shrink-0 pb-3 pt-1 text-[10px] font-medium transition-colors",
+                "relative shrink-0 rounded-t-xl px-4 py-3.5 text-[13px] font-medium transition-colors duration-200",
                 active
-                  ? "text-[#111]"
-                  : "text-[#999] hover:text-[#333]",
+                  ? "text-[#0F172A]"
+                  : "text-[#98A2B3] hover:bg-[#F4F2EE] hover:text-[#475467]",
               ].join(" ")}
             >
               {tab}
@@ -48,7 +50,12 @@ export function ProjectTabs({
               {active && (
                 <motion.span
                   layoutId="project-tab"
-                  className="absolute bottom-0 left-0 right-0 h-[1.5px] rounded-full bg-[#111]"
+                  transition={{
+                    type: "spring",
+                    stiffness: 380,
+                    damping: 32,
+                  }}
+                  className="absolute inset-x-3 bottom-0 h-[2.5px] rounded-full bg-[#5FB3A2]"
                 />
               )}
             </button>
