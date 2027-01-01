@@ -405,11 +405,6 @@ export function ClientDashboard() {
               <div className="flex flex-col justify-between gap-9 lg:flex-row lg:items-end">
                 <div className="max-w-2xl">
                   <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#5FB3A2]/25 bg-[#5FB3A2]/10 px-3.5 py-2">
-                    <Sparkles
-                      size={14}
-                      className="text-[#8ED2C0]"
-                    />
-
                     <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-gray-400">
                       Your workspace
                     </span>

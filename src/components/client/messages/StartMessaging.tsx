@@ -1,15 +1,29 @@
-"use client";
-import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, Loader2, MessageSquarePlus, X } from "lucide-react";
-import { FormEvent, useEffect, useMemo, useState } from "react";
 
+"use client";
+
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Check,
+  ChevronDown,
+  Loader2,
+  MessageSquarePlus,
+  X,
+  AlertCircle,
+  FolderKanban,
+  Users,
+} from "lucide-react";
+import {
+  FormEvent,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 interface Project {
   _id: string;
   title: string;
   type?: string;
 }
-
 
 interface Recipient {
   _id: string;
@@ -55,15 +69,12 @@ export const StartMessaging = ({
 
   const selectedProject = useMemo(
     () => projects.find((project) => project._id === projectId),
-    [projects, projectId],
+    [projects, projectId]
   );
 
   const selectedRecipient = useMemo(
-    () =>
-      recipients.find(
-        (recipient) => recipient._id === recipientId,
-      ),
-    [recipients, recipientId],
+    () => recipients.find((recipient) => recipient._id === recipientId),
+    [recipients, recipientId]
   );
 
   useEffect(() => {
@@ -74,19 +85,14 @@ export const StartMessaging = ({
         setLoadingProjects(true);
         setError("");
 
-        const response = await fetch(
-          "/api/projects?limit=100",
-          {
-            credentials: "include",
-          },
-        );
+        const response = await fetch("/api/projects?limit=100", {
+          credentials: "include",
+        });
 
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            data?.error || "Unable to load projects.",
-          );
+          throw new Error(data?.error || "Unable to load projects.");
         }
 
         const items = Array.isArray(data)
@@ -98,7 +104,7 @@ export const StartMessaging = ({
         setError(
           err instanceof Error
             ? err.message
-            : "Unable to load projects.",
+            : "Unable to load projects."
         );
       } finally {
         setLoadingProjects(false);
@@ -123,52 +129,35 @@ export const StartMessaging = ({
         setLoadingTasks(true);
         setError("");
 
-        const [recipientResponse, taskResponse] =
-          await Promise.all([
-            fetch(
-              `/api/tasks/assignees?projectId=${encodeURIComponent(
-                projectId,
-              )}`,
-              {
-                credentials: "include",
-              },
-            ),
-            fetch(
-              `/api/tasks?project=${encodeURIComponent(
-                projectId,
-              )}&limit=100`,
-              {
-                credentials: "include",
-              },
-            ),
-          ]);
+        const [recipientResponse, taskResponse] = await Promise.all([
+          fetch(
+            `/api/tasks/assignees?projectId=${encodeURIComponent(projectId)}`,
+            { credentials: "include" }
+          ),
+          fetch(
+            `/api/tasks?project=${encodeURIComponent(projectId)}&limit=100`,
+            { credentials: "include" }
+          ),
+        ]);
 
-        const recipientData =
-          await recipientResponse.json();
-
+        const recipientData = await recipientResponse.json();
         const taskData = await taskResponse.json();
 
         if (!recipientResponse.ok) {
           throw new Error(
-            recipientData?.error ||
-              "Unable to load recipients.",
+            recipientData?.error || "Unable to load recipients."
           );
         }
 
         if (!taskResponse.ok) {
           throw new Error(
-            taskData?.error ||
-              "Unable to load project tasks.",
+            taskData?.error || "Unable to load project tasks."
           );
         }
 
-        const recipientItems = Array.isArray(
-          recipientData,
-        )
+        const recipientItems = Array.isArray(recipientData)
           ? recipientData
-          : recipientData.assignees ??
-            recipientData.users ??
-            [];
+          : recipientData.assignees ?? recipientData.users ?? [];
 
         const taskItems = Array.isArray(taskData)
           ? taskData
@@ -183,7 +172,7 @@ export const StartMessaging = ({
         setError(
           err instanceof Error
             ? err.message
-            : "Unable to load project information.",
+            : "Unable to load project information."
         );
       } finally {
         setLoadingRecipients(false);
@@ -206,14 +195,12 @@ export const StartMessaging = ({
   };
 
   const handleSubmit = async (
-    event: FormEvent<HTMLFormElement>,
+    event: FormEvent<HTMLFormElement>
   ) => {
     event.preventDefault();
 
     if (!projectId || !recipientId || !content.trim()) {
-      setError(
-        "Select a project, recipient, and enter a message.",
-      );
+      setError("Select a project, recipient, and enter a message.");
       return;
     }
 
@@ -239,7 +226,7 @@ export const StartMessaging = ({
 
       if (!response.ok) {
         throw new Error(
-          data?.error || "Unable to start conversation.",
+          data?.error || "Unable to start conversation."
         );
       }
 
@@ -256,12 +243,18 @@ export const StartMessaging = ({
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to start conversation.",
+          : "Unable to start conversation."
       );
     } finally {
       setSending(false);
     }
   };
+
+  const fieldClass =
+    "h-11 w-full appearance-none rounded-xl border border-[#E9E6E0] bg-[#F9F8F6] px-3.5 pr-10 text-[12px] text-[#0F172A] outline-none transition-all focus:border-[#5FB3A2] focus:bg-white disabled:cursor-not-allowed disabled:opacity-60";
+
+  const labelClass =
+    "mb-2 block text-[11px] font-semibold text-[#344054]";
 
   return (
     <>
@@ -269,20 +262,18 @@ export const StartMessaging = ({
         type="button"
         onClick={() => setOpen(true)}
         className={[
-          "flex items-center justify-center gap-1.5 rounded-[6px]",
-          "bg-[#111] text-white transition-colors",
-          "hover:bg-[#272727]",
+          "inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F172A] font-medium text-white shadow-sm transition-all duration-200 hover:bg-[#1C2944] hover:shadow-md active:scale-[0.98]",
           compact
-            ? "h-7 px-2.5 text-[9px]"
-            : "h-9 px-3.5 text-[10px] font-medium",
+            ? "h-10 px-3 text-[11px]"
+            : "h-10 px-4 text-[12px]",
         ].join(" ")}
       >
         <MessageSquarePlus
-          className={compact ? "h-3 w-3" : "h-3.5 w-3.5"}
-          strokeWidth={1.7}
+          className="h-4 w-4"
+          strokeWidth={1.8}
         />
 
-        <span>Start Messaging</span>
+        <span>{compact ? "New" : "Start Messaging"}</span>
       </button>
 
       <AnimatePresence>
@@ -291,17 +282,15 @@ export const StartMessaging = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30 px-4 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#0F172A]/45 px-4 py-6 backdrop-blur-[3px]"
             onMouseDown={(event) => {
-              if (event.target === event.currentTarget) {
-                close();
-              }
+              if (event.target === event.currentTarget) close();
             }}
           >
             <motion.div
               initial={{
                 opacity: 0,
-                y: 12,
+                y: 16,
                 scale: 0.98,
               }}
               animate={{
@@ -311,53 +300,75 @@ export const StartMessaging = ({
               }}
               exit={{
                 opacity: 0,
-                y: 8,
+                y: 10,
                 scale: 0.98,
               }}
               transition={{
-                duration: 0.18,
-                ease: [0.22, 1, 0.36, 1],
+                duration: 0.2,
+                ease: [0.22, 1, 0.36, 1] as const,
               }}
-              className="w-full max-w-[440px] overflow-hidden rounded-[10px] border border-neutral-200 bg-white shadow-[0_24px_70px_rgba(0,0,0,0.14)]"
+              className="my-auto w-full max-w-[500px] overflow-hidden rounded-[22px] border border-[#E9E6E0] bg-white shadow-[0_30px_90px_rgba(15,23,42,0.2)]"
             >
-              <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
-                <div>
-                  <h2 className="text-[12px] font-semibold text-black">
-                    Start a conversation
-                  </h2>
+              {/* Modal header */}
+              <div className="relative isolate overflow-hidden bg-[#0F172A] px-5 py-6 sm:px-7">
+                <div className="pointer-events-none absolute -right-12 -top-24 h-64 w-64 rounded-full border border-white/[0.08]" />
+                <div className="pointer-events-none absolute -right-4 -top-16 h-48 w-48 rounded-full border border-white/[0.08]" />
+                <div className="pointer-events-none absolute right-10 top-5 h-24 w-24 rounded-full bg-[#5FB3A2]/15 blur-3xl" />
 
-                  <p className="mt-1 text-[8px] text-neutral-400">
-                    Send a new message about one of your
-                    projects.
-                  </p>
+                <div className="relative flex items-start justify-between gap-4">
+                  <div>
+                    <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-[#76C6B3]">
+                      <MessageSquarePlus
+                        size={18}
+                        strokeWidth={1.8}
+                      />
+                    </div>
+
+                    <h2 className="text-[20px] font-semibold tracking-[-0.03em] text-white sm:text-[22px]">
+                      Start a conversation
+                    </h2>
+
+                    <p className="mt-1.5 max-w-[320px] text-[12px] leading-relaxed text-white/55">
+                      Reach out to your project team and keep everything in one place.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={close}
+                    disabled={sending}
+                    aria-label="Close dialog"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 text-white/60 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+                  >
+                    <X size={17} strokeWidth={1.8} />
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={close}
-                  disabled={sending}
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-black disabled:opacity-40"
-                >
-                  <X
-                    className="h-3.5 w-3.5"
-                    strokeWidth={1.7}
-                  />
-                </button>
+                <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#5FB3A2] via-[#76C6B3] to-transparent" />
               </div>
 
+              {/* Form */}
               <form
                 onSubmit={handleSubmit}
-                className="space-y-4 p-5"
+                className="space-y-5 px-5 py-6 sm:px-7"
               >
                 {error && (
-                  <div className="rounded-[6px] border border-red-100 bg-red-50 px-3 py-2 text-[8px] leading-relaxed text-red-600">
-                    {error}
+                  <div className="flex items-start gap-2.5 rounded-xl border border-[#F1D9D7] bg-[#F8EEEE] px-3.5 py-3 text-[11px] leading-relaxed text-[#B65B58]">
+                    <AlertCircle
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                      strokeWidth={1.8}
+                    />
+                    <span>{error}</span>
                   </div>
                 )}
 
+                {/* Project */}
                 <div>
-                  <label className="mb-1.5 block text-[8px] font-medium text-neutral-500">
-                    Project
+                  <label className={labelClass}>
+                    <span className="flex items-center gap-2">
+                      <FolderKanban size={14} className="text-[#5FB3A2]" />
+                      Project
+                    </span>
                   </label>
 
                   <div className="relative">
@@ -367,7 +378,7 @@ export const StartMessaging = ({
                         setProjectId(event.target.value)
                       }
                       disabled={loadingProjects || sending}
-                      className="h-9 w-full appearance-none rounded-[6px] border border-neutral-200 bg-white px-3 pr-8 text-[9px] text-black outline-none transition-colors focus:border-neutral-400 disabled:bg-neutral-50"
+                      className={fieldClass}
                     >
                       <option value="">
                         {loadingProjects
@@ -376,25 +387,24 @@ export const StartMessaging = ({
                       </option>
 
                       {projects.map((project) => (
-                        <option
-                          key={project._id}
-                          value={project._id}
-                        >
+                        <option key={project._id} value={project._id}>
                           {project.title}
-                          {project.type
-                            ? ` · ${project.type}`
-                            : ""}
+                          {project.type ? ` · ${project.type}` : ""}
                         </option>
                       ))}
                     </select>
 
-                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 text-neutral-400" />
+                    <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]" />
                   </div>
                 </div>
 
+                {/* Recipient */}
                 <div>
-                  <label className="mb-1.5 block text-[8px] font-medium text-neutral-500">
-                    Recipient
+                  <label className={labelClass}>
+                    <span className="flex items-center gap-2">
+                      <Users size={14} className="text-[#5FB3A2]" />
+                      Recipient
+                    </span>
                   </label>
 
                   <div className="relative">
@@ -408,7 +418,7 @@ export const StartMessaging = ({
                         loadingRecipients ||
                         sending
                       }
-                      className="h-9 w-full appearance-none rounded-[6px] border border-neutral-200 bg-white px-3 pr-8 text-[9px] text-black outline-none transition-colors focus:border-neutral-400 disabled:bg-neutral-50"
+                      className={fieldClass}
                     >
                       <option value="">
                         {!projectId
@@ -428,22 +438,21 @@ export const StartMessaging = ({
                             value={recipient._id}
                           >
                             {name || recipient.email}
-                            {recipient.role
-                              ? ` · ${recipient.role}`
-                              : ""}
+                            {recipient.role ? ` · ${recipient.role}` : ""}
                           </option>
                         );
                       })}
                     </select>
 
-                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 text-neutral-400" />
+                    <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]" />
                   </div>
                 </div>
 
+                {/* Task */}
                 <div>
-                  <label className="mb-1.5 block text-[8px] font-medium text-neutral-500">
+                  <label className={labelClass}>
                     Related task
-                    <span className="ml-1 font-normal text-neutral-300">
+                    <span className="ml-1.5 font-normal text-[#98A2B3]">
                       Optional
                     </span>
                   </label>
@@ -459,7 +468,7 @@ export const StartMessaging = ({
                         loadingTasks ||
                         sending
                       }
-                      className="h-9 w-full appearance-none rounded-[6px] border border-neutral-200 bg-white px-3 pr-8 text-[9px] text-black outline-none transition-colors focus:border-neutral-400 disabled:bg-neutral-50"
+                      className={fieldClass}
                     >
                       <option value="">
                         {!projectId
@@ -470,23 +479,27 @@ export const StartMessaging = ({
                       </option>
 
                       {tasks.map((task) => (
-                        <option
-                          key={task._id}
-                          value={task._id}
-                        >
+                        <option key={task._id} value={task._id}>
                           {task.title}
                         </option>
                       ))}
                     </select>
 
-                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 text-neutral-400" />
+                    <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]" />
                   </div>
                 </div>
 
+                {/* Message */}
                 <div>
-                  <label className="mb-1.5 block text-[8px] font-medium text-neutral-500">
-                    Message
-                  </label>
+                  <div className="mb-2 flex items-center justify-between">
+                    <label className={labelClass + " mb-0"}>
+                      Your message
+                    </label>
+
+                    <span className="text-[10px] tabular-nums text-[#98A2B3]">
+                      {content.length}/5000
+                    </span>
+                  </div>
 
                   <textarea
                     value={content}
@@ -496,19 +509,16 @@ export const StartMessaging = ({
                     disabled={sending}
                     maxLength={5000}
                     rows={5}
-                    placeholder="Write your message..."
-                    className="w-full resize-none rounded-[6px] border border-neutral-200 bg-white px-3 py-2.5 text-[9px] leading-relaxed text-black outline-none placeholder:text-neutral-300 focus:border-neutral-400 disabled:bg-neutral-50"
+                    placeholder="Write a message to your project team..."
+                    className="w-full resize-none rounded-xl border border-[#E9E6E0] bg-[#F9F8F6] px-3.5 py-3 text-[12px] leading-relaxed text-[#0F172A] outline-none transition-all placeholder:text-[#98A2B3] focus:border-[#5FB3A2] focus:bg-white disabled:opacity-60"
                   />
-
-                  <div className="mt-1 flex justify-end text-[7px] text-neutral-300">
-                    {content.length}/5000
-                  </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-neutral-100 pt-4">
+                {/* Footer */}
+                <div className="flex flex-col-reverse gap-3 border-t border-[#E9E6E0] pt-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     {selectedProject && (
-                      <p className="truncate text-[7px] text-neutral-400">
+                      <p className="truncate text-[10px] text-[#667085]">
                         {selectedProject.title}
                         {selectedRecipient
                           ? ` → ${selectedRecipient.fname ?? ""} ${selectedRecipient.lname ?? ""}`.trim()
@@ -525,22 +535,19 @@ export const StartMessaging = ({
                       !recipientId ||
                       !content.trim()
                     }
-                    className="flex h-8 items-center gap-1.5 rounded-[5px] bg-[#111] px-3 text-[8px] font-medium text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-4 text-[11px] font-semibold text-white shadow-sm transition-all hover:bg-[#1C2944] disabled:cursor-not-allowed disabled:bg-[#E9E6E0] disabled:text-[#98A2B3] disabled:shadow-none"
                   >
                     {sending ? (
                       <>
                         <Loader2
-                          className="h-3 w-3 animate-spin"
+                          className="h-4 w-4 animate-spin"
                           strokeWidth={1.8}
                         />
-                        Sending
+                        Sending...
                       </>
                     ) : (
                       <>
-                        <Check
-                          className="h-3 w-3"
-                          strokeWidth={1.8}
-                        />
+                        <Check size={15} strokeWidth={2} />
                         Start conversation
                       </>
                     )}
