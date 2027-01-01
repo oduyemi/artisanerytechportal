@@ -1,9 +1,15 @@
+
 "use client";
 
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, CalendarDays } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  Clock3,
+  FolderKanban,
+} from "lucide-react";
 
 type ProjectStatus =
   | "Planning"
@@ -24,38 +30,40 @@ interface ProjectCardProps {
   compact?: boolean;
 }
 
-const getStatusClasses = (status: ProjectStatus) => {
-  switch (status) {
-    case "In Progress":
-      return "bg-[#eaf7ef] text-[#3f8a5c]";
-
-    case "Completed":
-      return "bg-[#f0f0f0] text-[#555]";
-
-    case "On Hold":
-      return "bg-[#fff6e5] text-[#a06b13]";
-
-    case "Planning":
-      return "bg-[#eef3ff] text-[#536b9f]";
-
-    case "Cancelled":
-      return "bg-[#fcecec] text-[#a34b4b]";
-
-    default:
-      return "bg-[#f0f0f0] text-[#555]";
-  }
+const statusStyles: Record<
+  ProjectStatus,
+  { dot: string; badge: string }
+> = {
+  Planning: {
+    dot: "bg-[#8195B8]",
+    badge: "bg-[#EEF2F8] text-[#607493]",
+  },
+  "In Progress": {
+    dot: "bg-[#568F83]",
+    badge: "bg-[#EDF5F1] text-[#477B6F]",
+  },
+  Completed: {
+    dot: "bg-[#89919D]",
+    badge: "bg-[#F1F2F3] text-[#69717D]",
+  },
+  "On Hold": {
+    dot: "bg-[#C18C43]",
+    badge: "bg-[#FAF3E8] text-[#A47736]",
+  },
+  Cancelled: {
+    dot: "bg-[#BD7373]",
+    badge: "bg-[#F9EEEE] text-[#A65F5F]",
+  },
 };
 
 const formatDeadline = (deadline: string) => {
   const date = new Date(deadline);
 
-  if (Number.isNaN(date.getTime())) {
-    return deadline;
-  }
+  if (Number.isNaN(date.getTime())) return deadline;
 
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
+  return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
+    month: "short",
     year: "numeric",
   }).format(date);
 };
@@ -72,187 +80,189 @@ export const ProjectCard = ({
   compact = false,
 }: ProjectCardProps) => {
   const formattedDeadline = formatDeadline(deadline);
-
   const projectHref = id
     ? `/client/projects/${id}`
     : "/client/projects";
 
+  const safeProgress = Math.min(100, Math.max(0, progress));
+  const statusStyle = statusStyles[status];
+
   if (compact) {
     return (
-      <motion.article
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        whileHover={{ x: 2 }}
-        transition={{ duration: 0.18 }}
-        className="group flex items-center gap-3 rounded-[6px] border border-[#e7e7e7] bg-white px-3.5 py-3"
+      <Link
+        href={projectHref}
+        className="group flex min-w-0 items-center gap-3 rounded-xl border border-[#ECEAE6] bg-white p-3 transition-all duration-200 hover:border-[#D7E5DE] hover:bg-[#FDFDFC] hover:shadow-sm"
       >
-        <div className="relative h-[42px] w-[54px] shrink-0 overflow-hidden rounded-[4px] bg-[#eeeeee]">
+        <div className="relative h-12 w-14 shrink-0 overflow-hidden rounded-lg bg-[#F0EFEC]">
           {image ? (
             <Image
               src={image}
               alt={title}
               fill
-              sizes="54px"
-              className="object-cover grayscale-[20%]"
+              sizes="56px"
+              className="object-cover transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center text-[7px] text-[#999]">
-              No image
+            <div className="flex h-full w-full items-center justify-center">
+              <FolderKanban
+                className="h-5 w-5 text-[#A2A7A5]"
+                strokeWidth={1.5}
+              />
             </div>
           )}
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="truncate text-[9px] font-semibold text-[#333]">
-              {title}
-            </h3>
+          <h3 className="truncate text-[12px] font-semibold text-[#202B3D]">
+            {title}
+          </h3>
 
-            <span
-              className={[
-                "hidden rounded-full px-1.5 py-[2px] text-[6px] font-medium sm:inline-flex",
-                getStatusClasses(status),
-              ].join(" ")}
-            >
-              {status}
-            </span>
-          </div>
-
-          <p className="mt-0.5 truncate text-[7px] text-[#999]">
+          <p className="mt-1 truncate text-[10px] text-[#9299A2]">
             {type}
+          </p>
+
+          <span className="mt-2 inline-flex items-center gap-1.5 text-[9px] text-[#7C8792]">
+            <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
+            {status}
+          </span>
+        </div>
+
+        <div className="hidden shrink-0 text-right sm:block">
+          <p className="text-[10px] font-medium text-[#697482]">
+            {formattedDeadline}
+          </p>
+          <p className="mt-1 text-[9px] text-[#A0A6AE]">
+            Deadline
           </p>
         </div>
 
-        <div className="hidden items-center gap-1 text-[7px] text-[#999] sm:flex">
-          <CalendarDays
-            className="h-2.5 w-2.5"
-            strokeWidth={1.6}
-          />
-          {formattedDeadline}
-        </div>
-
-        <ArrowRight
-          className="h-3 w-3 shrink-0 text-[#aaa] transition-transform group-hover:translate-x-0.5 group-hover:text-[#555]"
-          strokeWidth={1.6}
+        <ArrowUpRight
+          className="h-4 w-4 shrink-0 text-[#A0A6AE] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#568F83]"
+          strokeWidth={1.7}
         />
-      </motion.article>
+      </Link>
     );
   }
 
   return (
     <motion.article
-      whileHover={{ y: -1 }}
-      transition={{ duration: 0.18 }}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={{ y: -2 }}
+      transition={{ duration: 0.2 }}
       className={[
-        "rounded-[6px] border border-[#e7e7e7] bg-white",
-        featured ? "p-5" : "p-4",
+        "group rounded-xl border border-[#EAE9E5] bg-white transition-shadow duration-200 hover:shadow-[0_8px_26px_rgba(15,23,42,0.05)]",
+        featured ? "p-5 sm:p-6" : "p-4",
       ].join(" ")}
     >
-      <div className="flex gap-4">
-        <div
-          className={[
-            "relative shrink-0 overflow-hidden rounded-[4px] bg-[#e8e8e8]",
-            featured
-              ? "h-[92px] w-[116px]"
-              : "h-[72px] w-[91px]",
-          ].join(" ")}
-        >
-          {image ? (
-            <Image
-              src={image}
-              alt={title}
-              fill
-              sizes={featured ? "116px" : "91px"}
-              className="object-cover"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-[8px] text-[#999]">
-              No image
-            </div>
-          )}
+      <Link
+        href={projectHref}
+        className="block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#568F83] focus-visible:ring-offset-4"
+      >
+        <div className="flex gap-4">
+          <div
+            className={[
+              "relative shrink-0 overflow-hidden rounded-lg bg-[#F0EFEC]",
+              featured
+                ? "h-[100px] w-[112px] sm:h-[116px] sm:w-[140px]"
+                : "h-[78px] w-[88px]",
+            ].join(" ")}
+          >
+            {image ? (
+              <Image
+                src={image}
+                alt={title}
+                fill
+                sizes={featured ? "(max-width: 640px) 112px, 140px" : "88px"}
+                className="object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center">
+                <FolderKanban
+                  className="h-7 w-7 text-[#A2A7A5]"
+                  strokeWidth={1.3}
+                />
+              </div>
+            )}
 
-          {featured && (
-            <div className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-1 backdrop-blur-sm">
-              <span className="text-[6px] font-semibold uppercase tracking-[0.08em] text-[#333]">
-                Active
+            {featured && (
+              <span className="absolute left-2 top-2 rounded-md bg-[#172338]/90 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.08em] text-white backdrop-blur-sm">
+                Featured
+              </span>
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="truncate text-[12px] font-semibold tracking-[-0.01em] text-[#202B3D] sm:text-[13px]">
+                  {title}
+                </h3>
+
+                <p className="mt-1 truncate text-[10px] text-[#9299A2]">
+                  {type}
+                </p>
+              </div>
+
+              <span
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[9px] font-medium ${statusStyle.badge}`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`} />
+                {status}
               </span>
             </div>
-          )}
-        </div>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h3 className="truncate text-[11px] font-semibold text-[#222]">
-                {title}
-              </h3>
+            <div className="mt-5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[10px] font-medium text-[#7D8792]">
+                  Progress
+                </span>
 
-              <p className="mt-0.5 text-[9px] text-[#777]">
-                {type}
-              </p>
+                <span className="text-[11px] font-semibold tabular-nums text-[#28364A]">
+                  {safeProgress}%
+                </span>
+              </div>
+
+              <div
+                className="h-1.5 overflow-hidden rounded-full bg-[#EFF0ED]"
+                role="progressbar"
+                aria-label={`${title} progress`}
+                aria-valuenow={safeProgress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${safeProgress}%` }}
+                  transition={{
+                    duration: 0.8,
+                    ease: "easeOut",
+                  }}
+                  className="h-full rounded-full bg-[#568F83]"
+                />
+              </div>
             </div>
 
-            <span
-              className={[
-                "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-[3px]",
-                "text-[7px] font-medium",
-                getStatusClasses(status),
-              ].join(" ")}
-            >
-              <span className="h-[4px] w-[4px] rounded-full bg-current" />
-              {status}
-            </span>
-          </div>
-
-          <div className="mt-4 flex items-center gap-2">
-            <div className="h-[4px] flex-1 overflow-hidden rounded-full bg-[#e9e9e9]">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${progress}%` }}
-                transition={{
-                  duration: 0.7,
-                  ease: "easeOut",
-                }}
-                className="h-full rounded-full bg-[#111]"
-              />
+            <div className="mt-3 flex items-center gap-1.5 text-[10px] text-[#9299A2]">
+              <CalendarDays className="h-3.5 w-3.5" strokeWidth={1.6} />
+              <span>Due {formattedDeadline}</span>
             </div>
-
-            <span className="w-[27px] text-right text-[10px] font-medium text-[#555]">
-              {progress}%
-            </span>
-          </div>
-
-          <div className="mt-2.5 flex items-center justify-between">
-            <span className="text-[7px] text-[#999]">
-              Project progress
-            </span>
-
-            <span className="text-[10px] text-[#8a8a8a]">
-              Deadline: {formattedDeadline}
-            </span>
           </div>
         </div>
-      </div>
 
-      {featured && (
-        <div className="mt-4 flex items-center justify-between border-t border-[#f0f0f0] pt-3">
-          <span className="text-[7px] text-[#999]">
-            Last updated recently
-          </span>
+        {featured && (
+          <div className="mt-5 flex items-center justify-between border-t border-[#F0EFEC] pt-4">
+            <span className="text-[10px] text-[#9299A2]">
+              Project overview
+            </span>
 
-          <Link
-            href={projectHref}
-            className="group flex items-center gap-1 text-[7px] font-medium text-[#555] transition-colors hover:text-[#111]"
-          >
-            Open project
-
-            <ArrowRight
-              className="h-2.5 w-2.5 transition-transform group-hover:translate-x-0.5"
-              strokeWidth={1.8}
-            />
-          </Link>
-        </div>
-      )}
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#568F83] transition-colors group-hover:text-[#3F7569]">
+              Open project
+              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.8} />
+            </span>
+          </div>
+        )}
+      </Link>
     </motion.article>
   );
 };

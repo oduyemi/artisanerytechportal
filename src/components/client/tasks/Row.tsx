@@ -1,119 +1,148 @@
-"use client";
-import { motion } from "framer-motion";
-import { ChevronRight } from "lucide-react";
-import type { ClientTask } from "./index";
 
+"use client";
+
+import { motion } from "framer-motion";
+import {
+  CalendarDays,
+  Check,
+  Clock3,
+  FolderKanban,
+} from "lucide-react";
+import type { ClientTask } from "./index";
 
 interface TaskRowProps {
   task: ClientTask;
 }
 
-export const TaskRow = ({
-  task,
-}: TaskRowProps) => {
-  const completed =
-    task.status === "Completed";
+const formatDate = (value?: string) => {
+  if (!value) return "No due date";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return value;
+
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+};
+
+const getDueState = (value?: string, completed?: boolean) => {
+  if (completed || !value) return "neutral";
+
+  const due = new Date(value);
+  if (Number.isNaN(due.getTime())) return "neutral";
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  due.setHours(0, 0, 0, 0);
+
+  if (due < today) return "overdue";
+  if (due.getTime() === today.getTime()) return "today";
+
+  return "upcoming";
+};
+
+export const TaskRow = ({ task }: TaskRowProps) => {
+  const completed = task.status === "Completed";
+  const dueState = getDueState(task.dueDate, completed);
+
+  const dueStyles = {
+    neutral: "text-[#98A2B3]",
+    upcoming: "text-[#667085]",
+    today: "text-[#A77B32]",
+    overdue: "text-[#B65B58]",
+  };
 
   return (
-    <motion.button
-      type="button"
-      initial={{
-        opacity: 0,
-        y: 4,
-      }}
-      animate={{
-        opacity: 1,
-        y: 0,
-      }}
-      exit={{
-        opacity: 0,
-        y: -4,
-      }}
+    <motion.article
+      initial={{ opacity: 0, y: 5 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -5 }}
       transition={{
-        duration: 0.25,
+        duration: 0.22,
         ease: [0.22, 1, 0.36, 1],
       }}
-      whileHover={{
-        backgroundColor: "rgba(250,250,250,0.8)",
-      }}
-      className="group flex w-full items-center gap-3 px-1 py-4 text-left transition-colors"
+      className="group flex items-start gap-3.5 px-4 py-4 transition-colors hover:bg-[#F9F8F6] sm:gap-4 sm:px-6"
     >
-      {/* Checkbox */}
-      <span
+      <div
         className={[
-          "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[2px] border",
+          "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition-colors",
           completed
-            ? "border-black bg-black"
-            : "border-neutral-300 bg-white",
+            ? "border-[#5FB3A2] bg-[#5FB3A2] text-white"
+            : "border-[#D9D6CF] bg-white text-transparent",
         ].join(" ")}
+        aria-label={completed ? "Completed task" : "Pending task"}
       >
-        {completed && (
-          <svg
-            viewBox="0 0 12 12"
-            fill="none"
-            className="h-2.5 w-2.5 text-white"
-          >
-            <path
-              d="M2.2 6.1 4.8 8.6 9.8 3.5"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        )}
-      </span>
+        {completed && <Check size={14} strokeWidth={2.5} />}
+      </div>
 
-      {/* Task information */}
       <div className="min-w-0 flex-1">
-        <p
-          className={[
-            "truncate text-[10px] font-medium",
-            completed
-              ? "text-neutral-500"
-              : "text-black",
-          ].join(" ")}
-        >
-          {task.title}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3
+            className={[
+              "min-w-0 break-words text-sm font-semibold leading-5 transition-colors",
+              completed
+                ? "text-[#98A2B3] line-through decoration-[#C9C6BF]"
+                : "text-[#0F172A]",
+            ].join(" ")}
+          >
+            {task.title}
+          </h3>
 
-        <div className="mt-1 flex items-center gap-1">
-          <span className="text-[6.5px] text-neutral-400">
-            Due {task.dueDate ?? "No due date"}
+          {completed && (
+            <span className="inline-flex items-center rounded-full bg-[#EDF5F0] px-2 py-0.5 text-[10px] font-semibold text-[#397B62]">
+              Done
+            </span>
+          )}
+        </div>
+
+        {task.description && (
+          <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[#667085]">
+            {task.description}
+          </p>
+        )}
+
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="inline-flex items-center gap-1.5 text-xs text-[#667085]">
+            <FolderKanban size={13} className="shrink-0 text-[#98A2B3]" />
+            <span className="truncate">{task.projectName}</span>
           </span>
 
-          {completed && task.completedAt && (
-            <>
-              <span className="text-[6px] text-neutral-300">
-                ·
-              </span>
-
-              <span className="text-[6.5px] text-neutral-400">
-                {task.completedAt}
-              </span>
-            </>
-          )}
+          <span
+            className={[
+              "inline-flex items-center gap-1.5 text-xs",
+              dueStyles[dueState],
+            ].join(" ")}
+          >
+            {dueState === "overdue" ? (
+              <Clock3 size={13} />
+            ) : (
+              <CalendarDays size={13} />
+            )}
+            {task.dueDate
+              ? dueState === "overdue"
+                ? `Overdue · ${formatDate(task.dueDate)}`
+                : dueState === "today"
+                  ? "Due today"
+                  : `Due ${formatDate(task.dueDate)}`
+              : "No due date"}
+          </span>
         </div>
       </div>
 
-      {/* Status */}
       <span
         className={[
-          "shrink-0 rounded-full px-2 py-1 text-[6px] font-medium",
+          "mt-0.5 inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[10px] font-semibold sm:px-3 sm:text-[11px]",
           completed
-            ? "bg-emerald-50 text-emerald-700"
-            : "bg-neutral-100 text-neutral-500",
+            ? "bg-[#EDF5F0] text-[#397B62]"
+            : "bg-[#F8F2E7] text-[#A77B32]",
         ].join(" ")}
       >
         {task.status}
       </span>
-
-      {/* Arrow */}
-      <ChevronRight
-        size={11}
-        strokeWidth={1.5}
-        className="shrink-0 text-neutral-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-black"
-      />
-    </motion.button>
+    </motion.article>
   );
 };

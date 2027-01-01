@@ -1,7 +1,15 @@
 "use client";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUpRight, CheckCircle2, CircleUserRound, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  CircleUserRound,
+  LockKeyhole,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
+
 import { ProfileTabs } from "./Tabs";
 import { PersonalInformation } from "./PersonalInfo";
 import { SecuritySettings } from "./SecuritySettings";
@@ -9,42 +17,118 @@ import { useAuth } from "@/context/AuthContext";
 
 export type ProfileTab = "personal" | "security";
 
+const ease = [0.22, 1, 0.36, 1] as const;
+
 function ProfileSkeleton() {
   return (
-    <div className="min-h-full bg-[#f7f8fa] px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl animate-pulse space-y-6">
-        <div>
-          <div className="h-3 w-24 rounded-full bg-slate-200" />
-          <div className="mt-3 h-7 w-44 rounded-lg bg-slate-200" />
-          <div className="mt-3 h-3 w-72 max-w-full rounded-full bg-slate-100" />
+    <div className="min-h-full bg-[#F8F7F4] px-4 py-6 sm:px-6 lg:px-9">
+      <div className="mx-auto max-w-[1440px] animate-pulse space-y-6">
+        <div className="h-64 rounded-[24px] bg-[#E9E6E0]" />
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((item) => (
+            <div
+              key={item}
+              className="h-32 rounded-2xl border border-[#E9E6E0] bg-white"
+            />
+          ))}
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="border-b border-slate-100 p-5 sm:p-7">
-            <div className="flex items-center gap-4">
-              <div className="h-16 w-16 rounded-2xl bg-slate-100" />
-              <div className="flex-1 space-y-3">
-                <div className="h-4 w-40 max-w-full rounded-full bg-slate-200" />
-                <div className="h-3 w-56 max-w-full rounded-full bg-slate-100" />
-              </div>
-            </div>
+        <div className="overflow-hidden rounded-[18px] border border-[#E9E6E0] bg-white">
+          <div className="border-b border-[#E9E6E0] p-6">
+            <div className="h-5 w-40 rounded-full bg-[#E9E6E0]" />
+            <div className="mt-3 h-3 w-64 max-w-full rounded-full bg-[#F4F2EE]" />
           </div>
 
-          <div className="flex gap-6 border-b border-slate-100 px-5 py-4 sm:px-7">
-            <div className="h-4 w-24 rounded-full bg-slate-200" />
-            <div className="h-4 w-20 rounded-full bg-slate-100" />
-          </div>
-
-          <div className="space-y-5 p-5 sm:p-8">
-            <div className="h-4 w-36 rounded-full bg-slate-200" />
-            <div className="h-3 w-64 max-w-full rounded-full bg-slate-100" />
+          <div className="space-y-6 p-6 sm:p-8">
+            <div className="h-12 w-52 rounded-xl bg-[#F4F2EE]" />
             <div className="grid gap-5 sm:grid-cols-2">
-              <div className="h-12 rounded-xl bg-slate-100" />
-              <div className="h-12 rounded-xl bg-slate-100" />
-              <div className="h-12 rounded-xl bg-slate-100" />
-              <div className="h-12 rounded-xl bg-slate-100" />
+              {[1, 2, 3, 4].map((item) => (
+                <div
+                  key={item}
+                  className="h-12 rounded-xl bg-[#F4F2EE]"
+                />
+              ))}
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProfileUnavailable() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center bg-[#F8F7F4] px-4 py-10">
+      <div className="w-full max-w-md rounded-[20px] border border-[#E9E6E0] bg-white px-6 py-12 text-center shadow-[0_8px_30px_rgba(15,23,42,0.035)]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F8F2E7] text-[#A77B32]">
+          <CircleUserRound size={25} strokeWidth={1.6} />
+        </div>
+
+        <h1 className="mt-5 text-lg font-semibold tracking-tight text-[#0F172A]">
+          Profile unavailable
+        </h1>
+
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#667085]">
+          We couldn&apos;t load your account information. Please try again
+          or sign in again if your session has expired.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+interface OverviewCardProps {
+  label: string;
+  value: string;
+  description: string;
+  icon: React.ReactNode;
+  accent?: "teal" | "navy" | "sage";
+}
+
+function OverviewCard({
+  label,
+  value,
+  description,
+  icon,
+  accent = "teal",
+}: OverviewCardProps) {
+  const accents = {
+    teal: {
+      strip: "bg-[#5FB3A2]",
+      icon: "bg-[#EAF4F1] text-[#397B62]",
+    },
+    navy: {
+      strip: "bg-[#0F172A]",
+      icon: "bg-[#EEF1F5] text-[#0F172A]",
+    },
+    sage: {
+      strip: "bg-[#8BAF9F]",
+      icon: "bg-[#EDF5F0] text-[#397B62]",
+    },
+  };
+
+  return (
+    <div className="group relative overflow-hidden rounded-[16px] border border-[#E9E6E0] bg-white p-5 shadow-[0_3px_14px_rgba(15,23,42,0.025)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_26px_rgba(15,23,42,0.055)]">
+      <div className={`absolute inset-x-0 top-0 h-[2px] ${accents[accent].strip}`} />
+
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium tracking-wide text-[#98A2B3]">
+            {label}
+          </p>
+
+          <p className="mt-2 truncate text-xl font-semibold tracking-tight text-[#0F172A] sm:text-2xl">
+            {value}
+          </p>
+
+          <p className="mt-1.5 text-xs leading-5 text-[#667085]">
+            {description}
+          </p>
+        </div>
+
+        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${accents[accent].icon}`}>
+          {icon}
         </div>
       </div>
     </div>
@@ -62,27 +146,7 @@ export const ProfilePage = () => {
   }
 
   if (!user) {
-    return (
-      <div className="min-h-full bg-[#f7f8fa] px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl">
-          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-sm">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
-              <CircleUserRound size={26} strokeWidth={1.6} />
-            </div>
-
-            <h1 className="mt-5 text-lg font-semibold tracking-tight text-slate-900">
-              Profile unavailable
-            </h1>
-
-            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">
-              We couldn&apos;t load your account information.
-              Please try again or sign in again if your session
-              has expired.
-            </p>
-          </div>
-        </div>
-      </div>
-    );
+    return <ProfileUnavailable />;
   }
 
   const displayName =
@@ -101,147 +165,189 @@ export const ProfilePage = () => {
   const isPersonal = activeTab === "personal";
 
   return (
-    <div className="min-h-full bg-[#f7f8fa] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <div className="mx-auto max-w-6xl pb-10">
-        {/* Page heading */}
+    <div className="min-h-full bg-[#F8F7F4] px-4 py-6 sm:px-6 sm:py-8 lg:px-9">
+      <div className="mx-auto max-w-[1440px] pb-10">
+
+        {/* Profile hero */}
         <motion.header
-          initial={{ opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 0.35,
-            ease: [0.22, 1, 0.36, 1],
-          }}
-          className="mb-6 sm:mb-8"
+          transition={{ duration: 0.4, ease }}
+          className="relative isolate overflow-hidden rounded-[24px] bg-[#0F172A] px-5 py-7 shadow-[0_14px_40px_rgba(15,23,42,0.12)] sm:px-8 sm:py-9 lg:px-10 lg:py-10"
         >
-          <div className="mb-3 flex items-center gap-2 text-xs font-medium text-slate-500">
-            <CircleUserRound size={15} />
-            <span>Account settings</span>
-            <span className="text-slate-300">/</span>
-            <span className="text-slate-700">Profile</span>
-          </div>
+          {/* Decorative elements */}
+          <div className="pointer-events-none absolute -right-20 -top-32 -z-10 h-[380px] w-[380px] rounded-full border border-white/[0.07]" />
+          <div className="pointer-events-none absolute -right-8 -top-20 -z-10 h-[280px] w-[280px] rounded-full border border-white/[0.09]" />
+          <div className="pointer-events-none absolute right-12 top-0 -z-10 h-[180px] w-[180px] rounded-full border border-white/[0.07]" />
 
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
-                Your profile
-              </h1>
+          <div className="pointer-events-none absolute -right-16 bottom-[-100px] -z-10 h-64 w-64 rounded-full bg-[#5FB3A2]/15 blur-[75px]" />
 
-              <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
-                Manage your personal details and security
-                preferences in one place.
-              </p>
+          <div className="relative z-10">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-[11px] font-medium text-white/65">
+              <CircleUserRound size={13} className="text-[#76C6B3]" />
+              Workspace
+              <span className="text-white/25">/</span>
+              <span className="text-white/90">Account settings</span>
             </div>
 
-            <div className="inline-flex w-fit items-center gap-2 rounded-full border border-black-200/80 bg-black-50 px-3 py-2 text-xs font-medium text-emerald-800">
-              <CheckCircle2 size={14} />
-              Account settings
+            <div className="mt-7 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+              <div className="max-w-2xl">
+                <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#76C6B3]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#76C6B3]" />
+                  Your account
+                </p>
+
+                <h1 className="mt-3 text-[30px] font-semibold leading-tight tracking-[-0.04em] text-white sm:text-[38px] lg:text-[42px]">
+                  Your profile
+                  <span className="text-[#76C6B3]">.</span>
+                </h1>
+
+                <p className="mt-3 max-w-lg text-sm leading-6 text-white/60 sm:text-[15px]">
+                  Manage your personal details and security preferences
+                  from one place.
+                </p>
+              </div>
+
+              <div className="flex w-fit items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5FB3A2]/15 text-[#76C6B3]">
+                  <ShieldCheck size={18} />
+                </div>
+
+                <div>
+                  <p className="text-xs font-semibold text-white">
+                    Account settings
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-gray-400">
+                    Your information, your control
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
+
+          <div className="absolute inset-x-0 bottom-0 h-[3px] bg-gradient-to-r from-[#5FB3A2] via-[#5FB3A2]/50 to-transparent" />
         </motion.header>
 
         {/* Account overview */}
         <motion.section
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 0.35,
-            delay: 0.04,
-            ease: [0.22, 1, 0.36, 1],
-          }}
+          transition={{ duration: 0.4, delay: 0.06, ease }}
           aria-label="Account overview"
-          className="relative mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_24px_rgba(15,23,42,0.035)]"
+          className="mt-6"
         >
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gray-900 via-gray-700 to-gray-500" />
+          <div className="mb-3 flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#5FB3A2]" />
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#98A2B3]">
+              Account overview
+            </p>
+          </div>
 
-          <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-            <div className="flex min-w-0 items-center gap-4 sm:gap-5">
-              <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-lg font-semibold tracking-wide text-white shadow-sm sm:h-[72px] sm:w-[72px]">
-                {avatarInitials}
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+            <OverviewCard
+              label="Account holder"
+              value={displayName}
+              description="Your registered profile name"
+              icon={<UserRound size={19} />}
+              accent="navy"
+            />
 
-                <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-[3px] border-white bg-emerald-500 text-white">
-                  <CheckCircle2 size={12} strokeWidth={2.5} />
-                </span>
-              </div>
+            <OverviewCard
+              label="Email address"
+              value={email || "Not provided"}
+              description="Your account contact address"
+              icon={<CircleUserRound size={19} />}
+              accent="teal"
+            />
 
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                  Account overview
-                </p>
-
-                <h2 className="mt-1 truncate text-lg font-semibold tracking-tight text-slate-950 sm:text-xl">
-                  {displayName}
-                </h2>
-
-                {email && (
-                  <p className="mt-1 truncate text-sm text-slate-500">
-                    {email}
-                  </p>
-                )}
-
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-black-50 px-2.5 py-1 text-[10px] font-medium capitalize text-slate-600">
-                    <UserRound size={11} />
-                    {user.role || "Client"}
-                  </span>
-
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-medium text-emerald-700">
-                    <ShieldCheck size={11} />
-                    Account settings
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/80 px-4 py-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-700 shadow-sm">
-                {isPersonal ? (
-                  <UserRound size={17} />
-                ) : (
-                  <LockKeyhole size={17} />
-                )}
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold text-slate-800">
-                  {isPersonal
-                    ? "Personal information"
-                    : "Security settings"}
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-500">
-                  {isPersonal
-                    ? "Manage your details"
-                    : "Manage account security"}
-                </p>
-              </div>
-
-              <ArrowUpRight
-                size={15}
-                className="ml-2 text-slate-400"
-              />
-            </div>
+            <OverviewCard
+              label="Account role"
+              value={
+                user.role === "admin"
+                  ? "Administrator"
+                  : user.role === "user"
+                    ? "Client"
+                    : "Unknown"
+              }
+              description="Your current workspace access"
+              icon={<ShieldCheck size={19} />}
+              accent="sage"
+            />
           </div>
         </motion.section>
 
-        {/* Profile settings */}
+        {/* Profile workspace */}
         <motion.section
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 0.35,
-            delay: 0.08,
-            ease: [0.22, 1, 0.36, 1],
-          }}
-          className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_24px_rgba(15,23,42,0.035)]"
+          transition={{ duration: 0.4, delay: 0.1, ease }}
+          className="mt-7 overflow-hidden rounded-[18px] border border-[#E9E6E0] bg-white shadow-[0_4px_20px_rgba(15,23,42,0.025)]"
         >
-          <div className="border-b border-slate-100 px-5 pt-5 sm:px-7 sm:pt-6">
-            <div className="mb-4">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Manage your account
-              </h2>
-              <p className="mt-1 text-xs leading-5 text-slate-500">
-                Update your information or review your security
-                settings.
+          {/* Account identity */}
+          <div className="border-b border-[#E9E6E0] p-5 sm:p-7">
+            <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+                <div className="relative flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-[18px] bg-[#0F172A] text-lg font-semibold tracking-wide text-white shadow-sm sm:h-[68px] sm:w-[68px]">
+                  {avatarInitials}
+
+                  <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-[3px] border-white bg-[#5FB3A2] text-white">
+                    <CheckCircle2 size={12} strokeWidth={2.5} />
+                  </span>
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#98A2B3]">
+                    Profile identity
+                  </p>
+
+                  <h2 className="mt-1 truncate text-lg font-semibold tracking-tight text-[#0F172A] sm:text-xl">
+                    {displayName}
+                  </h2>
+
+                  {email && (
+                    <p className="mt-1 truncate text-sm text-[#667085]">
+                      {email}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex w-fit items-center gap-2 rounded-full border border-[#DCEBE5] bg-[#EDF5F0] px-3 py-2 text-[11px] font-medium text-[#397B62]">
+                <CheckCircle2 size={14} />
+                Account available
+              </div>
+            </div>
+          </div>
+
+          {/* Section heading and tabs */}
+          <div className="border-b border-[#E9E6E0] px-5 pt-6 sm:px-7">
+            <div className="mb-5">
+              <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#98A2B3]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#5FB3A2]" />
+                Account workspace
               </p>
+
+              <div className="mt-2 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+                <div>
+                  <h2 className="text-xl font-semibold tracking-tight text-[#0F172A]">
+                    Manage your account
+                  </h2>
+
+                  <p className="mt-1 text-sm leading-6 text-[#667085]">
+                    Update your information or review your security settings.
+                  </p>
+                </div>
+
+                <div className="hidden items-center gap-2 pb-1 text-[11px] text-[#98A2B3] sm:flex">
+                  {isPersonal ? (
+                    <UserRound size={14} className="text-[#5FB3A2]" />
+                  ) : (
+                    <LockKeyhole size={14} className="text-[#5FB3A2]" />
+                  )}
+                  {isPersonal ? "Personal information" : "Security settings"}
+                  <ArrowUpRight size={13} />
+                </div>
+              </div>
             </div>
 
             <ProfileTabs
@@ -250,11 +356,12 @@ export const ProfilePage = () => {
             />
           </div>
 
+          {/* Active settings */}
           <motion.div
             key={activeTab}
-            initial={{ opacity: 0, y: 5 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.22 }}
+            transition={{ duration: 0.25, ease }}
             className="px-5 py-6 sm:px-7 sm:py-8"
           >
             {activeTab === "personal" && (
@@ -269,15 +376,15 @@ export const ProfilePage = () => {
         </motion.section>
 
         {/* Supporting note */}
-        <div className="mt-5 flex items-start gap-2.5 px-1">
+        <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#E9E6E0] bg-white/70 px-4 py-3.5">
           <ShieldCheck
-            size={15}
-            className="mt-0.5 shrink-0 text-slate-400"
+            size={16}
+            className="mt-0.5 shrink-0 text-[#5FB3A2]"
           />
 
-          <p className="text-xs leading-5 text-slate-500">
-            Keep your account details up to date and use your
-            security settings to help protect your account.
+          <p className="text-xs leading-5 text-[#667085]">
+            Keep your account details up to date and use strong security
+            settings to help protect your account.
           </p>
         </div>
       </div>

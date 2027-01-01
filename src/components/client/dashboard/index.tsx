@@ -1,6 +1,14 @@
+
 "use client";
+
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -10,6 +18,8 @@ import {
   FolderKanban,
   FolderOpen,
   RefreshCw,
+  Sparkles,
+  Activity,
 } from "lucide-react";
 
 import { DashboardHeader } from "@/components/client/layout/Header";
@@ -53,31 +63,117 @@ interface Project {
 }
 
 const formatDate = (date: Date) =>
-  new Intl.DateTimeFormat("en", {
+  new Intl.DateTimeFormat("en-GB", {
     weekday: "long",
-    month: "long",
     day: "numeric",
+    month: "long",
   }).format(date);
 
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.07 },
+    transition: {
+      staggerChildren: 0.075,
+    },
   },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 10 },
+  hidden: {
+    opacity: 0,
+    y: 14,
+  },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.35, ease: "easeOut" as const },
+    transition: {
+      duration: 0.4,
+      ease: "easeOut" as const,
+    },
   },
 };
 
+const SectionHeading = ({
+  eyebrow,
+  title,
+  description,
+  count,
+  action,
+}: {
+  eyebrow?: string;
+  title: string;
+  description: string;
+  count?: number;
+  action?: React.ReactNode;
+}) => (
+  <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="min-w-0">
+      {eyebrow && (
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#568F83]">
+          {eyebrow}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-[22px] font-semibold tracking-[-0.045em] text-[#172338] sm:text-[25px]">
+          {title}
+        </h2>
+
+        {typeof count === "number" && (
+          <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg border border-[#DCE9E1] bg-[#EDF4EF] px-2 text-[12px] font-bold tabular-nums text-[#397B62]">
+            {count}
+          </span>
+        )}
+      </div>
+
+      <p className="mt-2 text-[14px] leading-6 text-[#737E8B]">
+        {description}
+      </p>
+    </div>
+
+    {action}
+  </div>
+);
+
+const SectionLink = ({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) => (
+  <Link
+    href={href}
+    className="group inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#E7E9E4] bg-white px-4 text-[13px] font-semibold text-[#344253] shadow-sm transition-all duration-200 hover:border-[#BBD4C8] hover:bg-[#F2F7F3] hover:text-[#397B62] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5FB3A2] focus-visible:ring-offset-2"
+  >
+    {children}
+
+    <ArrowRight
+      size={15}
+      strokeWidth={2}
+      className="transition-transform duration-200 group-hover:translate-x-1"
+    />
+  </Link>
+);
+
+const LoadingProjectCard = () => (
+  <div className="animate-pulse rounded-2xl border border-[#E8E9E4] bg-white p-5 shadow-sm sm:p-6">
+    <div className="flex gap-4">
+      <div className="h-24 w-28 shrink-0 rounded-xl bg-[#F0F1ED] sm:h-28 sm:w-32" />
+
+      <div className="min-w-0 flex-1 space-y-4 py-1">
+        <div className="h-4 w-2/5 rounded bg-[#ECEEE9]" />
+        <div className="h-3 w-4/5 rounded bg-[#F0F1ED]" />
+        <div className="mt-5 h-2 w-full rounded-full bg-[#ECEEE9]" />
+      </div>
+    </div>
+  </div>
+);
+
 export function ClientDashboard() {
   const { user, loading: userLoading } = useAuth();
+
   const firstName = user?.fname?.trim();
 
   const role: UserRole | null =
@@ -88,10 +184,19 @@ export function ClientDashboard() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [unreadCount, setUnreadCount] = useState(0);
   const [pendingActionCount, setPendingActionCount] = useState(0);
 
+  const projectRequestRef = useRef<AbortController | null>(null);
+
+  // Fetch projects
   const fetchProjects = useCallback(async () => {
+    projectRequestRef.current?.abort();
+
+    const controller = new AbortController();
+    projectRequestRef.current = controller;
+
     try {
       setLoading(true);
       setError("");
@@ -100,254 +205,321 @@ export function ClientDashboard() {
         method: "GET",
         credentials: "include",
         cache: "no-store",
+        signal: controller.signal,
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data?.error || "Unable to load your projects.");
+        throw new Error(
+          data?.error || "Unable to load your projects."
+        );
       }
 
-      setProjects(Array.isArray(data.projects) ? data.projects : []);
-    } catch (error) {
-      console.error("FETCH DASHBOARD PROJECTS ERROR:", error);
+      if (!controller.signal.aborted) {
+        setProjects(
+          Array.isArray(data.projects) ? data.projects : []
+        );
+      }
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        err.name === "AbortError"
+      ) {
+        return;
+      }
 
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Unable to load your projects."
-      );
+      console.error("FETCH DASHBOARD PROJECTS ERROR:", err);
+
+      if (!controller.signal.aborted) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load your projects."
+        );
+      }
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     void fetchProjects();
+
+    return () => {
+      projectRequestRef.current?.abort();
+    };
   }, [fetchProjects]);
 
+  // Project groupings
   const activeProjects = useMemo(
-    () => projects.filter((project) => project.status !== "Completed"),
+    () =>
+      projects.filter(
+        (project) =>
+          project.status !== "Completed" &&
+          project.status !== "Cancelled"
+      ),
     [projects]
   );
 
   const pastProjects = useMemo(
-    () => projects.filter((project) => project.status === "Completed"),
+    () =>
+      projects.filter(
+        (project) => project.status === "Completed"
+      ),
     [projects]
   );
 
+  // Notifications and pending actions
   useEffect(() => {
-    let isMounted = true;
+    const controller = new AbortController();
 
-    const fetchUnreadCount = async () => {
-      try {
-        const response = await fetch("/api/notifications/unread-count", {
-          credentials: "include",
-          cache: "no-store",
-        });
+    const fetchDashboardCounts = async () => {
+      const [notificationsResult, actionsResult] =
+        await Promise.allSettled([
+          fetch("/api/notifications/unread-count", {
+            credentials: "include",
+            cache: "no-store",
+            signal: controller.signal,
+          }),
 
-        if (!response.ok) return;
+          fetch("/api/tasks/action-required", {
+            credentials: "include",
+            cache: "no-store",
+            signal: controller.signal,
+          }),
+        ]);
 
-        const data = await response.json();
+      if (controller.signal.aborted) return;
 
-        if (
-          isMounted &&
-          data.success &&
-          typeof data.unreadCount === "number"
-        ) {
-          setUnreadCount(Math.max(0, data.unreadCount));
+      if (notificationsResult.status === "fulfilled") {
+        try {
+          const response = notificationsResult.value;
+
+          if (response.ok) {
+            const data = await response.json();
+
+            if (
+              !controller.signal.aborted &&
+              data.success &&
+              typeof data.unreadCount === "number"
+            ) {
+              setUnreadCount(
+                Math.max(0, data.unreadCount)
+              );
+            }
+          }
+        } catch (err) {
+          if (!controller.signal.aborted) {
+            console.error(
+              "FETCH DASHBOARD NOTIFICATIONS ERROR:",
+              err
+            );
+          }
         }
-      } catch (error) {
-        console.error("FETCH DASHBOARD NOTIFICATIONS ERROR:", error);
+      }
+
+      if (actionsResult.status === "fulfilled") {
+        try {
+          const response = actionsResult.value;
+
+          if (response.ok) {
+            const data = await response.json();
+
+            if (
+              !controller.signal.aborted &&
+              data.success &&
+              typeof data.count === "number"
+            ) {
+              setPendingActionCount(
+                Math.max(0, data.count)
+              );
+            }
+          }
+        } catch (err) {
+          if (!controller.signal.aborted) {
+            console.error(
+              "FETCH PENDING ACTIONS ERROR:",
+              err
+            );
+          }
+        }
       }
     };
 
-    void fetchUnreadCount();
-
-    const handleFocus = () => void fetchUnreadCount();
-    const handleVisibilityChange = () => {
+    const refresh = () => {
       if (document.visibilityState === "visible") {
-        void fetchUnreadCount();
+        void fetchDashboardCounts();
       }
     };
 
-    window.addEventListener("focus", handleFocus);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
+    void fetchDashboardCounts();
+
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
 
     return () => {
-      isMounted = false;
-      window.removeEventListener("focus", handleFocus);
+      controller.abort();
+
+      window.removeEventListener("focus", refresh);
+
       document.removeEventListener(
         "visibilitychange",
-        handleVisibilityChange
+        refresh
       );
     };
   }, []);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    const fetchPendingActions = async () => {
-      try {
-        const response = await fetch("/api/tasks/action-required", {
-          credentials: "include",
-          cache: "no-store",
-        });
-
-        if (!response.ok) return;
-
-        const data = await response.json();
-
-        if (
-          isMounted &&
-          data.success &&
-          typeof data.count === "number"
-        ) {
-          setPendingActionCount(Math.max(0, data.count));
-        }
-      } catch (error) {
-        console.error("FETCH PENDING ACTIONS ERROR:", error);
-      }
-    };
-
-    void fetchPendingActions();
-
-    const handleFocus = () => void fetchPendingActions();
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        void fetchPendingActions();
-      }
-    };
-
-    window.addEventListener("focus", handleFocus);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    return () => {
-      isMounted = false;
-      window.removeEventListener("focus", handleFocus);
-      document.removeEventListener(
-        "visibilitychange",
-        handleVisibilityChange
-      );
-    };
-  }, []);
+  const today = formatDate(new Date());
 
   return (
-    <div className="min-h-screen bg-[#fafafa]">
+    <div className="min-h-screen bg-[#F7F7F3]">
       <DashboardHeader />
 
-      <main className="mx-auto w-full max-w-[1600px] px-4 pb-28 pt-5 sm:px-6 sm:pt-7 lg:px-9 lg:pt-8">
+      <main className="mx-auto w-full max-w-[1600px] px-4 pb-20 pt-6 sm:px-7 sm:pt-8 lg:px-10 lg:pt-10 xl:px-12">
         <motion.div
           variants={containerVariants}
           initial="hidden"
           animate="visible"
-          className="space-y-7 sm:space-y-9"
+          className="space-y-11 sm:space-y-14"
         >
-          {/* Welcome */}
+          {/* Welcome Hero */}
           <motion.section
             variants={itemVariants}
-            className="relative overflow-hidden rounded-2xl border border-[#eaeaea] bg-white p-5 shadow-[0_2px_10px_rgba(0,0,0,0.02)] sm:p-7 lg:p-8"
+            className="relative isolate overflow-hidden rounded-[24px] bg-[#0F172A] shadow-[0_18px_55px_rgba(15,23,42,0.12)] sm:rounded-[28px]"
           >
-            <div className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full bg-[#f4f4f4] blur-3xl" />
-            <div className="pointer-events-none absolute right-24 top-16 h-20 w-20 rounded-full border border-[#f0f0f0]" />
+            {/* Decorative background */}
+            <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+              <div className="absolute -right-24 -top-36 h-[420px] w-[420px] rounded-full border border-white/[0.07]" />
 
-            <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-              <div className="max-w-2xl">
-                <h1 className="text-2xl font-semibold tracking-[-0.045em] text-[#191919] sm:text-3xl lg:text-[34px]">
-                  {userLoading
-                    ? "Welcome back"
-                    : `Hello${firstName ? `, ${firstName}` : ""}`}
-                  <span className="text-[#b8b8b8]">.</span>
-                </h1>
+              <div className="absolute -right-10 -top-20 h-[320px] w-[320px] rounded-full border border-white/[0.07]" />
 
-                <p className="mt-2 max-w-xl text-sm leading-6 text-[#777] sm:text-[15px]">
-                  Here’s your overview. Keep track of project progress,
-                  upcoming actions, and the latest activity in one place.
-                </p>
-              </div>
+              <div className="absolute -bottom-48 right-[15%] h-[400px] w-[400px] rounded-full bg-[#5FB3A2]/10 blur-[90px]" />
 
-              <div className="flex shrink-0 items-center gap-2 self-start rounded-xl border border-[#ededed] bg-white px-3.5 py-2.5 text-xs text-[#666] sm:self-auto">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                Workspace overview
+              <div className="absolute right-[38%] top-0 h-full w-px bg-gradient-to-b from-transparent via-white/[0.05] to-transparent" />
+            </div>
+
+            <div className="relative px-6 py-9 sm:px-9 sm:py-11 lg:px-12 lg:py-14">
+              <div className="flex flex-col justify-between gap-9 lg:flex-row lg:items-end">
+                <div className="max-w-2xl">
+                  <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#5FB3A2]/25 bg-[#5FB3A2]/10 px-3.5 py-2">
+                    <Sparkles
+                      size={14}
+                      className="text-[#8ED2C0]"
+                    />
+
+                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-gray-400">
+                      Your workspace
+                    </span>
+                  </div>
+
+                  <h1 className="text-[34px] font-semibold leading-[1.12] tracking-[-0.055em] text-white sm:text-[43px] lg:text-[52px]">
+                    {userLoading
+                      ? "Welcome back"
+                      : `Hello${firstName ? `, ${firstName}` : ""}`}
+
+                    <span className="text-[#76C6B3]">.</span>
+                  </h1>
+
+                  <p className="mt-5 max-w-xl text-[15px] leading-7 text-gray-400 sm:text-[16px]">
+                    Everything you need to keep your projects
+                    moving. Follow progress, manage outstanding
+                    tasks and stay connected with your team.
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end">
+                  <div className="inline-flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 backdrop-blur-md">
+                    <span className="relative flex h-2.5 w-2.5">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#76C6B3] opacity-30" />
+
+                      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#76C6B3]" />
+                    </span>
+
+                    <span className="text-[13px] font-medium text-gray-400">
+                      Workspace overview
+                    </span>
+                  </div>
+
+                  <p className="text-[13px] font-medium text-[#A0ACBC]">
+                    {today}
+                  </p>
+                </div>
               </div>
             </div>
 
-            <div className="relative mt-6 border-t border-[#f0f0f0] pt-4">
-              <p className="text-xs font-medium text-[#777]">
-                {formatDate(new Date())}
-              </p>
-            </div>
+            {/* Brand accent */}
+            <div className="h-1 bg-gradient-to-r from-[#5FB3A2] via-[#8CCABD] to-transparent" />
           </motion.section>
 
-          {/* Overview statistics */}
+          {/* Statistics */}
           <motion.section variants={itemVariants}>
-            <div className="mb-4 flex items-end justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold tracking-tight text-[#202020]">
-                  At a glance
-                </h2>
-                <p className="mt-1 text-xs text-[#858585]">
-                  A quick overview of your workspace.
-                </p>
-              </div>
-            </div>
+            {/* <SectionHeading
+              eyebrow="Your workspace"
+              title="At a glance"
+              description="A clear overview of your projects and what's happening."
+            /> */}
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-              <div className="min-w-0 rounded-xl border border-[#eaeaea] bg-white p-2.5 transition-shadow hover:shadow-sm sm:rounded-2xl sm:p-4">
-                <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f3f3] text-[#333] sm:mb-3 sm:h-9 sm:w-9">
-                  <FolderKanban size={17} />
-                </div>
+            <div className="my-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="min-w-0">
                 <StatCard
-                  value={activeProjects.length}
-                  label="Active Projects"
+                  value={loading ? "—" : activeProjects.length}
+                  label="Active projects"
+                  icon={
+                    <FolderKanban
+                      size={21}
+                      strokeWidth={1.8}
+                    />
+                  }
                 />
               </div>
 
               <Link
                 href="/client/tasks"
                 aria-label={`${pendingActionCount} tasks requiring action`}
-                className="group min-w-0 rounded-xl outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-[#777] sm:rounded-2xl"
+                className="min-w-0 rounded-2xl outline-none transition-transform hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-[#5FB3A2] focus-visible:ring-offset-2"
               >
-                <div className="h-full rounded-xl border border-[#eaeaea] bg-white p-2.5 transition-all group-hover:border-[#d6d6d6] group-hover:shadow-sm sm:rounded-2xl sm:p-4">
-                  <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700 sm:mb-3 sm:h-9 sm:w-9">
-                    <Clock3 size={17} />
-                  </div>
-                  <StatCard
-                    value={pendingActionCount}
-                    label="Pending Action"
-                  />
-                  <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#777] group-hover:text-[#222]">
-                    Review tasks <ArrowRight size={12} />
-                  </span>
-                </div>
+                <StatCard
+                  value={pendingActionCount}
+                  label="Pending actions"
+                  icon={
+                    <Clock3
+                      size={21}
+                      strokeWidth={1.8}
+                    />
+                  }
+                />
               </Link>
 
               <Link
                 href="/client/notifications"
                 aria-label={`${unreadCount} unread notifications`}
-                className="group min-w-0 rounded-xl outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-[#777] sm:rounded-2xl"
+                className="min-w-0 rounded-2xl outline-none transition-transform hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-[#5FB3A2] focus-visible:ring-offset-2"
               >
-                <div className="h-full rounded-xl border border-[#eaeaea] bg-white p-2.5 transition-all group-hover:border-[#d6d6d6] group-hover:shadow-sm sm:rounded-2xl sm:p-4">
-                  <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-700 sm:mb-3 sm:h-9 sm:w-9">
-                    <Bell size={17} />
-                  </div>
-                  <StatCard
-                    value={unreadCount}
-                    label="Unread Notifications"
-                  />
-                  <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#777] group-hover:text-[#222]">
-                    View updates <ArrowRight size={12} />
-                  </span>
-                </div>
+                <StatCard
+                  value={unreadCount}
+                  label="Unread notifications"
+                  icon={
+                    <Bell
+                      size={21}
+                      strokeWidth={1.8}
+                    />
+                  }
+                />
               </Link>
 
-              <div className="min-w-0 rounded-xl border border-[#eaeaea] bg-white p-2.5 transition-shadow hover:shadow-sm sm:rounded-2xl sm:p-4">
-                <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 sm:mb-3 sm:h-9 sm:w-9">
-                  <CheckCircle2 size={17} />
-                </div>
+              <div className="min-w-0">
                 <StatCard
-                  value={pastProjects.length}
-                  label="Past Projects"
+                  value={loading ? "—" : pastProjects.length}
+                  label="Completed projects"
+                  icon={
+                    <CheckCircle2
+                      size={21}
+                      strokeWidth={1.8}
+                    />
+                  }
                 />
               </div>
             </div>
@@ -355,77 +527,53 @@ export function ClientDashboard() {
 
           {/* Current projects */}
           <motion.section variants={itemVariants}>
-            <div className="mb-4 flex items-end justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base font-semibold tracking-tight text-[#202020]">
-                    Current projects
-                  </h2>
-                  {!loading && (
-                    <span className="rounded-full bg-[#ededed] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-[#666]">
-                      {activeProjects.length}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1 text-xs text-[#858585]">
-                  Work that is currently underway.
-                </p>
-              </div>
-
-              <Link
-                href="/client/projects"
-                className="group inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-[#666] transition hover:bg-white hover:text-[#111]"
-              >
-                View all
-                <ArrowRight
-                  size={14}
-                  className="transition-transform group-hover:translate-x-0.5"
-                />
-              </Link>
-            </div>
+            <SectionHeading
+              eyebrow="Your work"
+              title="Current projects"
+              description="Track progress and stay up to date with your ongoing work."
+              count={loading ? undefined : activeProjects.length}
+              action={
+                <SectionLink href="/client/projects">
+                  All projects
+                </SectionLink>
+              }
+            />
 
             {loading ? (
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                 {[1, 2].map((item) => (
-                  <div
-                    key={item}
-                    className="animate-pulse rounded-2xl border border-[#eaeaea] bg-white p-5"
-                  >
-                    <div className="flex gap-4">
-                      <div className="h-16 w-16 shrink-0 rounded-xl bg-[#f0f0f0]" />
-                      <div className="flex-1 space-y-3 py-1">
-                        <div className="h-3 w-2/5 rounded bg-[#ededed]" />
-                        <div className="h-3 w-4/5 rounded bg-[#f2f2f2]" />
-                        <div className="h-2 w-full rounded-full bg-[#f0f0f0]" />
-                      </div>
-                    </div>
-                  </div>
+                  <LoadingProjectCard key={item} />
                 ))}
               </div>
             ) : error ? (
-              <div className="rounded-2xl border border-red-100 bg-white px-5 py-10 text-center">
-                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-red-600">
-                  <RefreshCw size={17} />
+              <div className="rounded-[22px] border border-[#E8E9E4] bg-white px-6 py-14 text-center shadow-sm">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F8F2E9] text-[#A47736]">
+                  <RefreshCw size={22} />
                 </div>
-                <h3 className="mt-3 text-sm font-semibold text-[#292929]">
-                  We couldn’t load your projects
+
+                <h3 className="mt-5 text-[18px] font-semibold tracking-tight text-[#172338]">
+                  We couldn't load your projects
                 </h3>
-                <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-[#888]">
+
+                <p className="mx-auto mt-3 max-w-md text-[14px] leading-6 text-[#737E8B]">
                   {error}
                 </p>
+
                 <button
                   type="button"
                   onClick={() => void fetchProjects()}
-                  className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#191919] px-4 text-xs font-semibold text-white transition hover:bg-[#333]"
+                  className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-5 text-[13px] font-semibold text-white transition hover:bg-[#263750] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5FB3A2] focus-visible:ring-offset-2"
                 >
-                  <RefreshCw size={13} />
+                  <RefreshCw size={15} />
                   Try again
                 </button>
               </div>
             ) : activeProjects.length > 0 ? (
               <div
-                className={`grid grid-cols-1 gap-4 ${
-                  activeProjects.length > 1 ? "xl:grid-cols-2" : ""
+                className={`grid grid-cols-1 gap-5 ${
+                  activeProjects.length > 1
+                    ? "xl:grid-cols-2"
+                    : "max-w-4xl"
                 }`}
               >
                 {activeProjects.map((project) => (
@@ -443,30 +591,52 @@ export function ClientDashboard() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-[#dedede] bg-white px-5 py-12 text-center sm:py-14">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#ededed] bg-[#fafafa] text-[#777]">
-                  <FolderOpen size={21} strokeWidth={1.6} />
+              <div className="relative overflow-hidden rounded-[22px] border border-dashed border-[#D8DED8] bg-white px-6 py-14 text-center sm:py-16">
+                <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[#EDF4EF] blur-3xl" />
+
+                <div className="relative">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[20px] bg-[#EDF4EF] text-[#568F83]">
+                    <FolderOpen
+                      size={27}
+                      strokeWidth={1.6}
+                    />
+                  </div>
+
+                  <h3 className="mt-6 text-[19px] font-semibold tracking-tight text-[#172338]">
+                    No active projects yet
+                  </h3>
+
+                  <p className="mx-auto mt-3 max-w-md text-[14px] leading-7 text-[#737E8B]">
+                    When a project is assigned to you, it will
+                    appear here. You can also submit a request
+                    to get started.
+                  </p>
+
+                  <Link
+                    href="/client/projects"
+                    className="group mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-5 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-[#263750] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5FB3A2] focus-visible:ring-offset-2"
+                  >
+                    Explore projects
+
+                    <ArrowRight
+                      size={16}
+                      className="transition-transform group-hover:translate-x-1"
+                    />
+                  </Link>
                 </div>
-                <h3 className="mt-4 text-sm font-semibold text-[#262626]">
-                  No active projects yet
-                </h3>
-                <p className="mx-auto mt-1.5 max-w-sm text-xs leading-5 text-[#858585]">
-                  When a project is assigned to you, it will appear here.
-                  You can also submit a request to get started.
-                </p>
               </div>
             )}
           </motion.section>
 
-          {/* Actions and recent activity */}
           <motion.section
             variants={itemVariants}
-            className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:gap-5"
+            className="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-2"
           >
-            <div className="min-w-0 rounded-2xl border border-[#eaeaea] bg-white p-4 sm:p-5">
+            <div className="min-w-0">
               <ActionRequired />
             </div>
-            <div className="min-w-0 rounded-2xl border border-[#eaeaea] bg-white p-4 sm:p-5">
+
+            <div className="min-w-0 overflow-hidden rounded-[22px] border border-[#E8E9E4] bg-white p-5 shadow-[0_3px_14px_rgba(15,23,42,0.025)] sm:p-6">
               <RecentActivity />
             </div>
           </motion.section>
@@ -474,34 +644,19 @@ export function ClientDashboard() {
           {/* Completed projects */}
           {!loading && pastProjects.length > 0 && (
             <motion.section variants={itemVariants}>
-              <div className="mb-4 flex items-end justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-base font-semibold tracking-tight text-[#202020]">
-                      Completed projects
-                    </h2>
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-700">
-                      {pastProjects.length}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-[#858585]">
-                    Your finished work and project history.
-                  </p>
-                </div>
+              <SectionHeading
+                eyebrow="Your achievements"
+                title="Completed projects"
+                description="A record of the work you've successfully completed."
+                count={pastProjects.length}
+                action={
+                  <SectionLink href="/client/projects">
+                    View archive
+                  </SectionLink>
+                }
+              />
 
-                <Link
-                  href="/client/projects"
-                  className="group inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-[#666] transition hover:bg-white hover:text-[#111]"
-                >
-                  View archive
-                  <ArrowRight
-                    size={14}
-                    className="transition-transform group-hover:translate-x-0.5"
-                  />
-                </Link>
-              </div>
-
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {pastProjects.map((project) => (
                   <ProjectCard
                     key={project._id}

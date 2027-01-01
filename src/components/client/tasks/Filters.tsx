@@ -1,35 +1,20 @@
+
 "use client";
 
+export type TaskFilter = "all" | "pending" | "completed";
 
-export type TaskFilter =
-  | "all"
-  | "pending"
-  | "completed";
-
-
-  interface TaskFiltersProps {
+interface TaskFiltersProps {
   activeFilter: TaskFilter;
   onChange: (filter: TaskFilter) => void;
 }
-
-
 
 const filters: {
   id: TaskFilter;
   label: string;
 }[] = [
-  {
-    id: "all",
-    label: "All",
-  },
-  {
-    id: "pending",
-    label: "Pending",
-  },
-  {
-    id: "completed",
-    label: "Completed",
-  },
+  { id: "all", label: "All tasks" },
+  { id: "pending", label: "Pending" },
+  { id: "completed", label: "Completed" },
 ];
 
 export const TaskFilters = ({
@@ -37,28 +22,29 @@ export const TaskFilters = ({
   onChange,
 }: TaskFiltersProps) => {
   return (
-    <div className="flex items-center gap-6 border-b border-neutral-200">
+    <div
+      className="flex flex-wrap items-center gap-1.5"
+      role="tablist"
+      aria-label="Filter tasks"
+    >
       {filters.map((filter) => {
-        const active =
-          filter.id === activeFilter;
+        const active = filter.id === activeFilter;
 
         return (
           <button
             key={filter.id}
             type="button"
+            role="tab"
+            aria-selected={active}
             onClick={() => onChange(filter.id)}
             className={[
-              "relative pb-3 pl-4 text-[7px] font-medium transition-colors",
+              "rounded-xl px-3.5 py-2 text-xs font-semibold transition-all duration-200",
               active
-                ? "text-black"
-                : "text-neutral-400 hover:text-neutral-700",
+                ? "bg-[#EAF4F1] text-[#0F172A] shadow-[inset_0_0_0_1px_rgba(95,179,162,0.2)]"
+                : "text-[#667085] hover:bg-[#F4F2EE] hover:text-[#0F172A]",
             ].join(" ")}
           >
             {filter.label}
-
-            {active && (
-              <span className="absolute inset-x-0 bottom-0 h-px bg-black" />
-            )}
           </button>
         );
       })}
