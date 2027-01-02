@@ -1,10 +1,9 @@
-
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, LoaderCircle, Trash2 } from "lucide-react";
-import { NotificationFilters, type NotificationReadFilter, type NotificationTypeFilter} from "./Filters";
-import {NotificationList} from "./List";
+import { NotificationFilters, type NotificationReadFilter, type NotificationTypeFilter } from "./Filters";
+import { NotificationList } from "./List";
 import type { AdminNotification } from "./Item";
 
 
@@ -29,33 +28,40 @@ interface UnreadCountResponse {
 
 export const AdminNotifications = () => {
   const router = useRouter();
+
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
+
   const [type, setType] = useState<NotificationTypeFilter>("all");
-  const [readStatus, setReadStatus] = useState<NotificationReadFilter>("all");
+  const [readStatus, setReadStatus] =
+    useState<NotificationReadFilter>("all");
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
-  const [actionLoading, setActionLoading] = useState<"read-all" | "clear-all" | null>(null);
+
+  const [actionLoading, setActionLoading] = useState<
+    "read-all" | "clear-all" | null
+  >(null);
+
   const [refreshKey, setRefreshKey] = useState(0);
   const requestSequence = useRef(0);
-  const refresh = useCallback(() => {setRefreshKey((current) => current + 1)}, []);
+
+  const refresh = useCallback(() => {
+    setRefreshKey((current) => current + 1);
+  }, []);
 
   const loadUnreadCount = useCallback(async () => {
     try {
-      const response = await fetch(
-        "/api/notifications/unread-count",
-        {
-          credentials: "include",
-          cache: "no-store",
-        }
-      );
+      const response = await fetch("/api/notifications/unread-count", {
+        credentials: "include",
+        cache: "no-store",
+      });
 
-      const data: UnreadCountResponse =
-        await response.json();
+      const data: UnreadCountResponse = await response.json();
 
       if (response.ok && data.success) {
         setUnreadCount(data.unreadCount);
@@ -102,8 +108,7 @@ export const AdminNotifications = () => {
           }
         );
 
-        const data: NotificationsResponse =
-          await response.json();
+        const data: NotificationsResponse = await response.json();
 
         if (!response.ok || !data.success) {
           throw new Error(
@@ -115,9 +120,7 @@ export const AdminNotifications = () => {
 
         setNotifications(data.notifications);
         setTotal(data.pagination.total);
-        setTotalPages(
-          Math.max(1, data.pagination.pages)
-        );
+        setTotalPages(Math.max(1, data.pagination.pages));
         setUnreadCount(data.unreadCount);
       } catch (loadError) {
         if (
@@ -176,7 +179,6 @@ export const AdminNotifications = () => {
 
       setActionError("");
 
-      // Optimistic update.
       setNotifications((current) =>
         current.map((item) =>
           item._id === notification._id
@@ -186,17 +188,12 @@ export const AdminNotifications = () => {
       );
 
       setUnreadCount((current) =>
-        Math.max(
-          0,
-          current + (nextRead ? -1 : 1)
-        )
+        Math.max(0, current + (nextRead ? -1 : 1))
       );
 
       try {
         const response = await fetch(
-          `/api/notifications/${encodeURIComponent(
-            notification._id
-          )}`,
+          `/api/notifications/${encodeURIComponent(notification._id)}`,
           {
             method: "PATCH",
             credentials: "include",
@@ -217,7 +214,6 @@ export const AdminNotifications = () => {
           );
         }
 
-        // Refetch so read-only/unread-only filters stay accurate.
         refresh();
       } catch (toggleError) {
         setNotifications(previousNotifications);
@@ -242,24 +238,18 @@ export const AdminNotifications = () => {
       const previousUnreadCount = unreadCount;
 
       setNotifications((current) =>
-        current.filter(
-          (item) => item._id !== notification._id
-        )
+        current.filter((item) => item._id !== notification._id)
       );
 
       setTotal((current) => Math.max(0, current - 1));
 
       if (!notification.read) {
-        setUnreadCount((current) =>
-          Math.max(0, current - 1)
-        );
+        setUnreadCount((current) => Math.max(0, current - 1));
       }
 
       try {
         const response = await fetch(
-          `/api/notifications/${encodeURIComponent(
-            notification._id
-          )}`,
+          `/api/notifications/${encodeURIComponent(notification._id)}`,
           {
             method: "DELETE",
             credentials: "include",
@@ -310,13 +300,10 @@ export const AdminNotifications = () => {
     setUnreadCount(0);
 
     try {
-      const response = await fetch(
-        "/api/notifications/read-all",
-        {
-          method: "PATCH",
-          credentials: "include",
-        }
-      );
+      const response = await fetch("/api/notifications/read-all", {
+        method: "PATCH",
+        credentials: "include",
+      });
 
       const data = await response.json();
 
@@ -339,12 +326,7 @@ export const AdminNotifications = () => {
     } finally {
       setActionLoading(null);
     }
-  }, [
-    unreadCount,
-    actionLoading,
-    notifications,
-    refresh,
-  ]);
+  }, [unreadCount, actionLoading, notifications, refresh]);
 
   const handleClearAll = useCallback(async () => {
     if (actionLoading || notifications.length === 0) return;
@@ -392,18 +374,13 @@ export const AdminNotifications = () => {
 
   const handleOpen = useCallback(
     async (notification: AdminNotification) => {
-      // Mark the item read before navigating.
       if (!notification.read) {
         await handleToggleRead(notification);
       }
 
       const href = notification.href?.trim();
 
-      if (
-        href &&
-        href.startsWith("/") &&
-        !href.startsWith("//")
-      ) {
+      if (href && href.startsWith("/") && !href.startsWith("//")) {
         router.push(href);
       }
     },
@@ -411,28 +388,30 @@ export const AdminNotifications = () => {
   );
 
   return (
-    <main className="mx-auto w-full max-w-[1200px] space-y-5">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700">
-            <Bell size={17} strokeWidth={1.7} />
+    <main className="mx-auto w-full max-w-[1200px] space-y-6">
+      {/* Page heading */}
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#D5EAE5] bg-[#EAF4F1] text-[#397F70]">
+            <Bell size={21} strokeWidth={1.8} />
           </div>
 
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-semibold tracking-tight text-neutral-950">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-xl font-bold tracking-tight text-[#0F172A] sm:text-2xl">
                 Notifications
               </h1>
 
               {unreadCount > 0 && (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-neutral-900 px-1.5 text-[10px] font-semibold tabular-nums text-white">
+                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#0F172A] px-2 text-[11px] font-semibold tabular-nums text-white">
                   {unreadCount > 99 ? "99+" : unreadCount}
                 </span>
               )}
             </div>
 
-            <p className="mt-1 text-xs text-neutral-500">
-              Stay updated on important changes and activities.
+            <p className="mt-1.5 max-w-lg text-[13px] leading-5 text-[#667085]">
+              Keep track of important updates, project activity and
+              workspace notifications.
             </p>
           </div>
         </div>
@@ -442,14 +421,13 @@ export const AdminNotifications = () => {
             type="button"
             onClick={handleMarkAllRead}
             disabled={unreadCount === 0 || actionLoading !== null}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E9E6E0] bg-white px-3.5 text-xs font-semibold text-[#344054] transition-all hover:border-[#B8D9D1] hover:bg-[#EAF4F1] hover:text-[#397F70] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {actionLoading === "read-all" ? (
-              <LoaderCircle size={13} className="animate-spin" />
+              <LoaderCircle size={14} className="animate-spin" />
             ) : (
-              <CheckCheck size={14} />
+              <CheckCheck size={15} />
             )}
-
             Mark all as read
           </button>
 
@@ -457,25 +435,25 @@ export const AdminNotifications = () => {
             type="button"
             onClick={handleClearAll}
             disabled={total === 0 || actionLoading !== null}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E9E6E0] bg-white px-3.5 text-xs font-semibold text-[#667085] transition-all hover:border-[#E8C9C7] hover:bg-[#F8EEEE] hover:text-[#B65B58] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {actionLoading === "clear-all" ? (
-              <LoaderCircle size={13} className="animate-spin" />
+              <LoaderCircle size={14} className="animate-spin" />
             ) : (
-              <Trash2 size={13} />
+              <Trash2 size={14} />
             )}
-
             Clear all
           </button>
         </div>
       </header>
 
+      {/* Action feedback */}
       {actionError && (
         <div
           role="alert"
-          className="flex items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3"
+          className="flex items-start justify-between gap-3 rounded-xl border border-[#E8C9C7] bg-[#F8EEEE] px-4 py-3.5"
         >
-          <p className="text-xs leading-5 text-red-700">
+          <p className="text-xs leading-5 text-[#9F4D4A]">
             {actionError}
           </p>
 
@@ -483,14 +461,15 @@ export const AdminNotifications = () => {
             type="button"
             onClick={() => setActionError("")}
             aria-label="Dismiss error"
-            className="shrink-0 text-xs text-red-600 hover:text-red-800"
+            className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-[#B65B58] transition hover:bg-white/70"
           >
             Dismiss
           </button>
         </div>
       )}
 
-      <section className="rounded-lg border border-neutral-200 bg-white p-4 sm:p-5">
+      {/* Filters */}
+      <section className="rounded-2xl border border-[#E9E6E0] bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.02)] sm:p-5">
         <NotificationFilters
           type={type}
           readStatus={readStatus}
@@ -500,6 +479,7 @@ export const AdminNotifications = () => {
         />
       </section>
 
+      {/* Notification list */}
       <NotificationList
         notifications={notifications}
         loading={loading}
@@ -518,4 +498,4 @@ export const AdminNotifications = () => {
       />
     </main>
   );
-}
+};

@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowDownRight,
   ArrowRight,
   BriefcaseBusiness,
   CheckCircle2,
@@ -15,7 +14,6 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-
 import { ProjectsTable } from "./ProjectsTable";
 import type { AdminProject } from "./types";
 
@@ -52,28 +50,28 @@ const statConfig = [
     label: "Total projects",
     description: "Across your workspace",
     icon: FolderKanban,
-    iconClass: "bg-neutral-100 text-neutral-700",
+    iconClass: "bg-[#F4F2EE] text-[#0F172A]",
   },
   {
     key: "active",
     label: "In progress",
     description: "Currently being worked on",
     icon: CircleDot,
-    iconClass: "bg-blue-50 text-blue-700",
+    iconClass: "bg-[#EEF3F6] text-[#587F9B]",
   },
   {
     key: "review",
     label: "Client review",
     description: "Awaiting client feedback",
     icon: Clock3,
-    iconClass: "bg-amber-50 text-amber-700",
+    iconClass: "bg-[#F8F2E7] text-[#A77B32]",
   },
   {
     key: "completed",
     label: "Completed",
     description: "Successfully delivered",
     icon: CheckCircle2,
-    iconClass: "bg-emerald-50 text-emerald-700",
+    iconClass: "bg-[#EDF5F0] text-[#397B62]",
   },
 ] as const;
 
@@ -173,44 +171,55 @@ export const ProjectsOverview = () => {
   };
 
   return (
-    <main className="min-w-0 space-y-7 pb-8 text-neutral-950 sm:space-y-8">
+    <main className="min-w-0 space-y-7 pb-8 text-[#0F172A] sm:space-y-8">
       {/* Page heading */}
-      <header className="relative overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+      <header className="relative isolate overflow-hidden rounded-2xl border border-[#E9E6E0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.025)]">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-60"
+          className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-[65%] opacity-70"
           style={{
             backgroundImage:
-              "linear-gradient(to right, #f1f1f1 1px, transparent 1px), linear-gradient(to bottom, #f1f1f1 1px, transparent 1px)",
-            backgroundSize: "32px 32px",
+              "linear-gradient(to right, #E9E6E0 1px, transparent 1px), linear-gradient(to bottom, #E9E6E0 1px, transparent 1px)",
+            backgroundSize: "34px 34px",
             maskImage:
-              "linear-gradient(to left, black, transparent 78%)",
+              "linear-gradient(to left, black, transparent 90%)",
           }}
+        />
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-28 -z-10 h-72 w-72 rounded-full bg-[#EAF4F1] blur-3xl"
         />
 
         <div className="relative flex flex-col gap-6 p-5 sm:p-7 lg:flex-row lg:items-end lg:justify-between lg:p-8">
           <div className="min-w-0">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white/90 px-3 py-1.5 text-[10px] font-medium text-neutral-600 shadow-sm">
-              <BriefcaseBusiness size={12} />
-              Workspace / Projects
-              <ArrowDownRight size={11} className="text-neutral-400" />
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#E9E6E0] bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-[#667085] shadow-sm">
+              <BriefcaseBusiness size={13} className="text-[#5FB3A2]" />
+              Workspace
+              <span className="h-1 w-1 rounded-full bg-[#98A2B3]" />
+              Projects
             </div>
 
-            <h1 className="text-2xl font-semibold tracking-[-0.055em] text-neutral-950 sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-[-0.045em] text-[#0F172A] sm:text-3xl">
               Projects overview
             </h1>
 
-            <p className="mt-2 max-w-lg text-xs leading-6 text-neutral-500 sm:text-sm">
+            <p className="mt-2 max-w-xl text-sm leading-6 text-[#667085]">
               Keep track of active work, client reviews, and completed
               deliverables — all in one place.
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-neutral-500">
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#667085]">
               <span className="inline-flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5FB3A2] opacity-30" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#5FB3A2]" />
+                </span>
                 Project workspace
               </span>
-              <span className="hidden h-3 w-px bg-neutral-200 sm:block" />
+
+              <span className="hidden h-3 w-px bg-[#E9E6E0] sm:block" />
+
               <span>
                 {loading
                   ? "Updating project data..."
@@ -226,10 +235,10 @@ export const ProjectsOverview = () => {
               type="button"
               onClick={() => void loadProjects(true)}
               disabled={loading || refreshing}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-medium text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#E5E3DE] bg-white px-4 text-sm font-semibold text-[#475467] transition duration-200 hover:border-[#C9D8D3] hover:bg-[#F9F8F6] hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#EAF4F1] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw
-                size={13}
+                size={15}
                 className={refreshing ? "animate-spin" : ""}
               />
               Refresh
@@ -237,13 +246,13 @@ export const ProjectsOverview = () => {
 
             <Link
               href="/admin/projects/new"
-              className="group inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-neutral-950 px-4 text-xs font-medium text-white shadow-sm transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2"
+              className="group inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-4 text-sm font-semibold text-white shadow-[0_3px_10px_rgba(15,23,42,0.12)] transition duration-200 hover:bg-[#1D2B46] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#DCEBE7] focus-visible:ring-offset-2"
             >
-              <Plus size={14} />
+              <Plus size={16} />
               Create project
               <ArrowRight
-                size={13}
-                className="transition-transform group-hover:translate-x-0.5"
+                size={14}
+                className="transition-transform duration-200 group-hover:translate-x-0.5"
               />
             </Link>
           </div>
@@ -252,17 +261,18 @@ export const ProjectsOverview = () => {
 
       {/* Statistics */}
       <section aria-label="Project statistics">
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-4 flex items-end justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold tracking-tight text-neutral-900">
+            <h2 className="text-base font-semibold tracking-tight text-[#0F172A]">
               At a glance
             </h2>
-            <p className="mt-1 text-[11px] text-neutral-500">
+            <p className="mt-1 text-xs leading-5 text-[#667085]">
               A quick snapshot of your project portfolio.
             </p>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 text-[10px] text-neutral-400">
+          <span className="inline-flex items-center gap-1.5 pb-0.5 text-[11px] font-medium text-[#98A2B3]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#5FB3A2]" />
             Live overview
           </span>
         </div>
@@ -275,35 +285,35 @@ export const ProjectsOverview = () => {
             return (
               <article
                 key={stat.key}
-                className="group rounded-xl border border-neutral-200 bg-white p-4 transition duration-200 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-[0_8px_28px_rgba(0,0,0,0.045)] sm:p-5"
+                className="group rounded-2xl border border-[#E9E6E0] bg-white p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[#D8E4DF] hover:shadow-[0_10px_30px_rgba(15,23,42,0.055)] sm:p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-medium text-neutral-600">
+                    <p className="text-sm font-semibold text-[#344054]">
                       {stat.label}
                     </p>
-                    <p className="mt-1.5 text-[10px] leading-4 text-neutral-400">
+                    <p className="mt-1.5 text-xs leading-5 text-[#98A2B3]">
                       {stat.description}
                     </p>
                   </div>
 
                   <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${stat.iconClass}`}
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${stat.iconClass}`}
                   >
-                    <Icon size={16} strokeWidth={1.8} />
+                    <Icon size={18} strokeWidth={1.8} />
                   </div>
                 </div>
 
-                <div className="mt-5 flex items-end justify-between gap-3">
-                  <p className="text-3xl font-semibold leading-none tracking-[-0.06em] text-neutral-950 tabular-nums">
+                <div className="mt-6 flex items-end justify-between gap-3">
+                  <p className="text-3xl font-semibold leading-none tracking-[-0.055em] text-[#0F172A] tabular-nums">
                     {loading ? (
-                      <span className="inline-block h-8 w-12 animate-pulse rounded-md bg-neutral-100" />
+                      <span className="inline-block h-8 w-12 animate-pulse rounded-md bg-[#F4F2EE]" />
                     ) : (
                       value.toLocaleString()
                     )}
                   </p>
 
-                  <span className="mb-0.5 text-[10px] text-neutral-400">
+                  <span className="mb-0.5 text-[11px] font-medium text-[#98A2B3]">
                     {stat.key === "total"
                       ? "Overall"
                       : stats.total > 0
@@ -313,14 +323,14 @@ export const ProjectsOverview = () => {
                 </div>
 
                 {stat.key !== "total" && (
-                  <div className="mt-4 h-1 overflow-hidden rounded-full bg-neutral-100">
+                  <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-[#F4F2EE]">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
                         stat.key === "active"
-                          ? "bg-blue-600"
+                          ? "bg-[#587F9B]"
                           : stat.key === "review"
-                            ? "bg-amber-500"
-                            : "bg-emerald-600"
+                            ? "bg-[#C39A52]"
+                            : "bg-[#5FB3A2]"
                       }`}
                       style={{
                         width: `${
@@ -339,35 +349,35 @@ export const ProjectsOverview = () => {
       </section>
 
       {/* Project library */}
-      <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-        <div className="border-b border-neutral-200 px-4 py-5 sm:px-6">
+      <section className="overflow-hidden rounded-2xl border border-[#E9E6E0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.025)]">
+        <div className="border-b border-[#E9E6E0] px-4 py-5 sm:px-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
-                  <FolderKanban size={15} />
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF4F1] text-[#397B6D]">
+                  <FolderKanban size={17} />
                 </div>
 
-                <h2 className="text-sm font-semibold tracking-tight text-neutral-950">
+                <h2 className="text-base font-semibold tracking-tight text-[#0F172A]">
                   Project library
                 </h2>
 
                 {!loading && (
-                  <span className="rounded-full border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-[10px] font-medium text-neutral-500">
+                  <span className="rounded-full border border-[#E9E6E0] bg-[#F8F7F4] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[#667085]">
                     {filteredProjects.length}
                   </span>
                 )}
               </div>
 
-              <p className="mt-2 text-[11px] leading-5 text-neutral-500">
+              <p className="mt-2 text-xs leading-5 text-[#667085]">
                 Search, filter, and manage your projects.
               </p>
             </div>
 
-            <label className="relative block w-full lg:max-w-[300px]">
+            <label className="relative block w-full lg:max-w-[320px]">
               <Search
-                size={15}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+                size={16}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#98A2B3]"
               />
 
               <input
@@ -375,7 +385,7 @@ export const ProjectsOverview = () => {
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search by project, client..."
                 aria-label="Search projects"
-                className="h-10 w-full rounded-lg border border-neutral-200 bg-neutral-50/70 pl-9 pr-9 text-xs text-neutral-800 outline-none transition placeholder:text-neutral-400 hover:border-neutral-300 focus:border-neutral-400 focus:bg-white focus:ring-4 focus:ring-neutral-100"
+                className="h-11 w-full rounded-xl border border-[#E5E3DE] bg-[#F9F8F6] pl-10 pr-10 text-sm text-[#0F172A] outline-none transition placeholder:text-[#98A2B3] hover:border-[#D5D2CB] focus:border-[#5FB3A2] focus:bg-white focus:ring-4 focus:ring-[#EAF4F1]"
               />
 
               {search && (
@@ -383,22 +393,22 @@ export const ProjectsOverview = () => {
                   type="button"
                   onClick={() => setSearch("")}
                   aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
+                  className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-[#98A2B3] transition hover:bg-[#F4F2EE] hover:text-[#344054]"
                 >
-                  <X size={13} />
+                  <X size={14} />
                 </button>
               )}
             </label>
           </div>
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2 text-[10px] font-medium text-neutral-500">
-              <SlidersHorizontal size={13} />
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#667085]">
+              <SlidersHorizontal size={14} className="text-[#98A2B3]" />
               Filter by status
             </div>
 
             <div
-              className="flex max-w-full flex-wrap items-center gap-1.5"
+              className="flex max-w-full flex-wrap items-center gap-2"
               role="group"
               aria-label="Filter projects by status"
             >
@@ -418,16 +428,18 @@ export const ProjectsOverview = () => {
                     type="button"
                     onClick={() => setFilter(item)}
                     aria-pressed={isActive}
-                    className={`inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-[10px] font-medium transition ${
+                    className={`inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition duration-150 ${
                       isActive
-                        ? "border-neutral-950 bg-neutral-950 text-white shadow-sm"
-                        : "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:bg-neutral-50"
+                        ? "border-[#0F172A] bg-[#0F172A] text-white shadow-sm"
+                        : "border-[#E9E6E0] bg-white text-[#667085] hover:border-[#C9D8D3] hover:bg-[#F9F8F6] hover:text-[#0F172A]"
                     }`}
                   >
                     {item}
                     <span
-                      className={`tabular-nums ${
-                        isActive ? "text-neutral-300" : "text-neutral-400"
+                      className={`rounded-md px-1.5 py-0.5 text-[10px] tabular-nums ${
+                        isActive
+                          ? "bg-white/10 text-[#DCEBE7]"
+                          : "bg-[#F4F2EE] text-[#98A2B3]"
                       }`}
                     >
                       {loading ? "—" : count}
@@ -442,18 +454,18 @@ export const ProjectsOverview = () => {
         {error && (
           <div
             role="alert"
-            className="mx-4 mt-4 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50/70 p-4 sm:mx-6 sm:flex-row sm:items-center sm:justify-between"
+            className="mx-4 mt-4 flex flex-col gap-3 rounded-xl border border-[#EBD8D6] bg-[#F8EEEE] p-4 sm:mx-6 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-red-600">
-                <RefreshCw size={14} />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#B65B58]">
+                <RefreshCw size={15} />
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-red-900">
+                <p className="text-sm font-semibold text-[#8F4543]">
                   Could not load projects
                 </p>
-                <p className="mt-1 text-[11px] leading-5 text-red-700">
+                <p className="mt-1 text-xs leading-5 text-[#A45B58]">
                   {error}
                 </p>
               </div>
@@ -462,9 +474,9 @@ export const ProjectsOverview = () => {
             <button
               type="button"
               onClick={() => void loadProjects()}
-              className="inline-flex h-8 shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-red-200 bg-white px-3 text-[11px] font-medium text-red-800 transition hover:bg-red-50 sm:self-center"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-[#EBD8D6] bg-white px-3 text-xs font-semibold text-[#8F4543] transition hover:bg-[#FDF8F7] sm:self-center"
             >
-              <RefreshCw size={12} />
+              <RefreshCw size={13} />
               Try again
             </button>
           </div>
@@ -474,8 +486,8 @@ export const ProjectsOverview = () => {
           <ProjectsTable projects={filteredProjects} loading={loading} />
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-neutral-100 bg-neutral-50/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="text-[10px] text-neutral-500">
+        <div className="flex flex-col gap-2 border-t border-[#E9E6E0] bg-[#F8F7F4]/70 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="text-xs text-[#667085]">
             {loading
               ? "Loading your project library..."
               : error
@@ -491,9 +503,9 @@ export const ProjectsOverview = () => {
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center gap-1.5 self-start text-[10px] font-medium text-neutral-600 transition hover:text-neutral-950 sm:self-auto"
+              className="inline-flex items-center gap-1.5 self-start text-xs font-semibold text-[#667085] transition hover:text-[#397B6D] sm:self-auto"
             >
-              <X size={12} />
+              <X size={13} />
               Clear filters
             </button>
           )}

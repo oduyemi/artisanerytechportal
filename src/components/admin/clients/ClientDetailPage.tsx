@@ -16,14 +16,21 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+
 import { ClientProfileHeader } from "./ClientProfileHeader";
 import { ClientDetailTabs, type ClientDetailTab } from "./ClientDetailTabs";
 import { ClientInformationCard } from "./InformationCard";
 import { ClientProjectsCard } from "./ProjectsCard";
 import { ClientRecentActivity } from "./RecentActivity";
-import type { ClientActivity, ClientDetail, ClientProject } from "./ClientDetailTypes";
-import { getClientFullName, getClientStatus } from "./ClientDetailTypes";
-
+import type {
+  ClientActivity,
+  ClientDetail,
+  ClientProject,
+} from "./ClientDetailTypes";
+import {
+  getClientFullName,
+  getClientStatus,
+} from "./ClientDetailTypes";
 
 interface ApiEnvelope {
   success?: boolean;
@@ -278,28 +285,30 @@ function SummaryCard({
   loading?: boolean;
 }) {
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-[#e9e5e0] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#d9cabc] hover:shadow-[0_8px_24px_rgba(40,30,20,0.04)] sm:p-5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="group relative overflow-hidden rounded-2xl border border-[#E9E6E0] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C8DED7] hover:shadow-[0_12px_30px_rgba(15,23,42,0.05)] sm:p-5">
+      <div className="absolute right-0 top-0 h-20 w-20 rounded-full bg-[#EAF4F1] opacity-0 blur-2xl transition-opacity duration-200 group-hover:opacity-100" />
+
+      <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium text-[#827a72]">
+          <p className="text-[11px] font-semibold text-[#667085]">
             {label}
           </p>
 
           {loading ? (
-            <div className="mt-3 h-7 w-20 animate-pulse rounded-md bg-[#f0eeeb]" />
+            <div className="mt-3 h-8 w-20 animate-pulse rounded-lg bg-[#F4F2EE]" />
           ) : (
-            <p className="mt-2 truncate text-xl font-semibold tracking-[-0.04em] text-[#24211e]">
+            <p className="mt-2 truncate text-2xl font-semibold tracking-[-0.045em] text-[#0F172A]">
               {value}
             </p>
           )}
         </div>
 
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#eee6dd] bg-[#f8f4ef] text-[#8b6b4f] transition-colors group-hover:bg-[#f0e6dc]">
-          <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDECE7] bg-[#EAF4F1] text-[#397B62] transition-colors group-hover:bg-[#DCEFE8]">
+          <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
         </div>
       </div>
 
-      <p className="mt-3 text-[10px] leading-5 text-[#999189]">
+      <p className="relative mt-3 text-[10px] leading-5 text-[#98A2B3]">
         {description}
       </p>
     </div>
@@ -313,22 +322,22 @@ function LoadingSkeleton() {
       aria-label="Loading client profile"
       className="space-y-6"
     >
-      <div className="h-4 w-36 animate-pulse rounded bg-[#ece9e5]" />
+      <div className="h-4 w-36 animate-pulse rounded bg-[#E9E6E0]" />
 
-      <div className="rounded-2xl border border-[#eae6e1] bg-white p-5 sm:p-7">
+      <div className="rounded-2xl border border-[#E9E6E0] bg-white p-5 sm:p-7">
         <div className="flex items-center gap-4">
-          <div className="h-16 w-16 shrink-0 animate-pulse rounded-2xl bg-[#eeeae5]" />
+          <div className="h-16 w-16 shrink-0 animate-pulse rounded-2xl bg-[#EAF4F1]" />
 
           <div className="min-w-0 flex-1 space-y-3">
-            <div className="h-5 w-44 max-w-full animate-pulse rounded bg-[#eeeae5]" />
-            <div className="h-3 w-56 max-w-full animate-pulse rounded bg-[#f3f0ed]" />
-            <div className="h-3 w-28 animate-pulse rounded bg-[#f3f0ed]" />
+            <div className="h-5 w-44 max-w-full animate-pulse rounded bg-[#F0EEE9]" />
+            <div className="h-3 w-56 max-w-full animate-pulse rounded bg-[#F4F2EE]" />
+            <div className="h-3 w-28 animate-pulse rounded bg-[#F4F2EE]" />
           </div>
         </div>
 
         <div className="mt-7 flex flex-wrap gap-2">
-          <div className="h-9 w-28 animate-pulse rounded-xl bg-[#f0eeeb]" />
-          <div className="h-9 w-28 animate-pulse rounded-xl bg-[#f0eeeb]" />
+          <div className="h-9 w-28 animate-pulse rounded-xl bg-[#F4F2EE]" />
+          <div className="h-9 w-28 animate-pulse rounded-xl bg-[#F4F2EE]" />
         </div>
       </div>
 
@@ -336,17 +345,17 @@ function LoadingSkeleton() {
         {Array.from({ length: 4 }).map((_, index) => (
           <div
             key={index}
-            className="h-32 animate-pulse rounded-2xl border border-[#eae6e1] bg-white"
+            className="h-32 animate-pulse rounded-2xl border border-[#E9E6E0] bg-white"
           />
         ))}
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <div className="h-72 animate-pulse rounded-2xl border border-[#eae6e1] bg-white" />
-        <div className="h-72 animate-pulse rounded-2xl border border-[#eae6e1] bg-white" />
+        <div className="h-72 animate-pulse rounded-2xl border border-[#E9E6E0] bg-white" />
+        <div className="h-72 animate-pulse rounded-2xl border border-[#E9E6E0] bg-white" />
       </div>
 
-      <p className="text-xs text-[#938a80]">
+      <p className="text-xs text-[#98A2B3]">
         Loading client information and workspace activity...
       </p>
     </div>
@@ -589,22 +598,22 @@ export const ClientDetailPage = () => {
       <motion.section
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-2xl border border-[#e9e4de] bg-white px-5 py-14 text-center sm:py-16"
+        className="relative overflow-hidden rounded-2xl border border-[#E9E6E0] bg-white px-5 py-14 text-center shadow-[0_8px_30px_rgba(15,23,42,0.03)] sm:py-16"
       >
         <div
           aria-hidden="true"
-          className="absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[#f4eee7] blur-3xl"
+          className="absolute -right-16 -top-20 h-48 w-48 rounded-full bg-[#EAF4F1] blur-3xl"
         />
 
-        <div className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#eee3d9] bg-[#faf6f1] text-[#96775c]">
-          <UserRound size={24} strokeWidth={1.5} />
+        <div className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#DDECE7] bg-[#EAF4F1] text-[#397B62]">
+          <UserRound size={24} strokeWidth={1.6} />
         </div>
 
-        <h1 className="relative mt-5 text-xl font-semibold tracking-[-0.035em] text-[#24211e]">
+        <h1 className="relative mt-5 text-xl font-semibold tracking-[-0.035em] text-[#0F172A]">
           Unable to open client
         </h1>
 
-        <p className="relative mx-auto mt-2 max-w-md text-sm leading-6 text-[#817a73]">
+        <p className="relative mx-auto mt-2 max-w-md text-sm leading-6 text-[#667085]">
           {error || "This client could not be found."}
         </p>
 
@@ -612,7 +621,7 @@ export const ClientDetailPage = () => {
           <button
             type="button"
             onClick={() => void loadClient()}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e8e2dc] bg-white px-4 text-xs font-medium text-[#514940] transition hover:bg-[#faf7f4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a98a70]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#E9E6E0] bg-white px-4 text-xs font-semibold text-[#475467] transition hover:border-[#C8DED7] hover:bg-[#F8FAF9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5FB3A2]"
           >
             <RefreshCw size={14} />
             Try again
@@ -621,7 +630,7 @@ export const ClientDetailPage = () => {
           <button
             type="button"
             onClick={() => router.push("/admin/clients")}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#27231f] px-4 text-xs font-semibold text-white transition hover:bg-[#40372f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a98a70] focus-visible:ring-offset-2"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#0F172A] px-4 text-xs font-semibold text-white transition hover:bg-[#1D2A45] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5FB3A2] focus-visible:ring-offset-2"
           >
             <ArrowLeft size={14} />
             Back to clients
@@ -630,6 +639,14 @@ export const ClientDetailPage = () => {
       </motion.section>
     );
   }
+
+  const isDisabled =
+    client.disabled ||
+    client.status?.toLowerCase() === "disabled";
+
+  const isInvited =
+    client.invited ||
+    client.status?.toLowerCase() === "invited";
 
   return (
     <motion.main
@@ -643,32 +660,33 @@ export const ClientDetailPage = () => {
         variants={sectionVariants}
         className="flex flex-wrap items-center justify-between gap-3"
       >
-        <button
-          type="button"
-          onClick={() => router.push("/admin/clients")}
-          className="group inline-flex items-center gap-2 rounded-lg py-1.5 pr-2 text-xs font-medium text-[#81796f] transition hover:text-[#29231e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a98a70]"
-        >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#e9e4de] bg-white transition group-hover:border-[#d8c9bb] group-hover:bg-[#faf6f2]">
-            <ArrowLeft size={14} />
-          </span>
+        <div className="min-w-0">
+          <div className="mb-1 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.13em] text-[#98A2B3]">
+            <span>Workspace</span>
+            <span className="text-[#D0D5DD]">/</span>
+            <span>Clients</span>
+          </div>
 
-          <span>Client directory</span>
-
-          <span className="text-[#c5bbb0]">/</span>
-
-          <span className="max-w-[180px] truncate text-[#40372f]">
-            {pageTitle}
-          </span>
-        </button>
+          <button
+            type="button"
+            onClick={() => router.push("/admin/clients")}
+            className="group inline-flex items-center gap-2 text-xs font-medium text-[#667085] transition hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5FB3A2]"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#E9E6E0] bg-white transition group-hover:border-[#C8DED7] group-hover:bg-[#EAF4F1]">
+              <ArrowLeft size={14} />
+            </span>
+            Back to client directory
+          </button>
+        </div>
 
         <button
           type="button"
           disabled={loadingRelated}
           onClick={() => void loadRelated()}
-          className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-[#e8e3dd] bg-white px-3.5 text-[11px] font-medium text-[#665d54] transition hover:border-[#d7c7b8] hover:bg-[#faf7f4] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#E9E6E0] bg-white px-4 text-xs font-semibold text-[#475467] transition hover:border-[#C8DED7] hover:bg-[#F8FAF9] hover:text-[#0F172A] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
-            size={13}
+            size={14}
             className={loadingRelated ? "animate-spin" : ""}
           />
           Refresh workspace
@@ -678,15 +696,15 @@ export const ClientDetailPage = () => {
       {/* Client profile */}
       <motion.section
         variants={sectionVariants}
-        className="relative isolate overflow-hidden rounded-2xl border border-[#e9e4de] bg-white"
+        className="relative isolate overflow-hidden rounded-2xl border border-[#E9E6E0] bg-white shadow-[0_8px_30px_rgba(15,23,42,0.025)]"
       >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
         >
-          <div className="absolute -right-16 -top-32 h-72 w-72 rounded-full bg-[#f4ece4] opacity-80 blur-3xl" />
-          <div className="absolute right-64 top-16 h-32 w-32 rounded-full bg-[#fbf7f2] blur-3xl" />
-          <div className="absolute bottom-0 left-0 h-px w-full bg-gradient-to-r from-transparent via-[#e5d6c8] to-transparent" />
+          <div className="absolute -right-16 -top-32 h-72 w-72 rounded-full bg-[#EAF4F1] opacity-80 blur-3xl" />
+          <div className="absolute right-64 top-16 h-32 w-32 rounded-full bg-[#F4F2EE] blur-3xl" />
+          <div className="absolute bottom-0 left-0 h-px w-full bg-gradient-to-r from-transparent via-[#C8DED7] to-transparent" />
         </div>
 
         <div className="p-3 sm:p-5 lg:p-6">
@@ -699,30 +717,28 @@ export const ClientDetailPage = () => {
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0ece7] bg-[#fdfcfb] px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E9E6E0] bg-[#FAFAF9] px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${
-                client.disabled ||
-                client.status?.toLowerCase() === "disabled"
-                  ? "bg-rose-500"
-                  : client.invited ||
-                      client.status?.toLowerCase() === "invited"
-                    ? "bg-amber-500"
-                    : "bg-emerald-500"
+                isDisabled
+                  ? "bg-[#B65B58]"
+                  : isInvited
+                    ? "bg-[#A77B32]"
+                    : "bg-[#397B62]"
               }`}
             />
 
-            <span className="truncate text-[11px] text-[#756d64]">
+            <span className="truncate text-[11px] text-[#667085]">
               Account status:{" "}
-              <span className="font-semibold text-[#40372f]">
+              <span className="font-semibold text-[#0F172A]">
                 {clientStatus}
               </span>
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 text-[10px] text-[#968d83]">
-            <ShieldCheck size={13} />
+          <div className="flex items-center gap-1.5 text-[10px] font-medium text-[#667085]">
+            <ShieldCheck size={13} className="text-[#5FB3A2]" />
             Client account
           </div>
         </div>
@@ -733,17 +749,17 @@ export const ClientDetailPage = () => {
         <motion.div
           variants={sectionVariants}
           role="status"
-          className="flex items-start gap-3 rounded-2xl border border-[#e8dfd5] bg-[#fbf8f4] p-4"
+          className="flex items-start gap-3 rounded-2xl border border-[#DDECE7] bg-[#F5FAF8] p-4"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#947557] shadow-sm">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DDECE7] bg-white text-[#397B62]">
             <CircleAlert size={17} />
           </div>
 
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-[#4d3d2f]">
+            <p className="text-xs font-semibold text-[#0F172A]">
               Account update
             </p>
-            <p className="mt-1 text-xs leading-5 text-[#796b5d]">
+            <p className="mt-1 text-xs leading-5 text-[#667085]">
               {notice}
             </p>
           </div>
@@ -752,7 +768,7 @@ export const ClientDetailPage = () => {
             type="button"
             onClick={() => setNotice("")}
             aria-label="Dismiss account update"
-            className="rounded-lg p-1.5 text-[#9a8b7d] transition hover:bg-white hover:text-[#554538]"
+            className="rounded-lg p-1.5 text-[#98A2B3] transition hover:bg-white hover:text-[#0F172A]"
           >
             <X size={15} />
           </button>
@@ -761,20 +777,26 @@ export const ClientDetailPage = () => {
 
       {/* Summary cards */}
       <motion.section variants={sectionVariants}>
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#a18a78]">
-              Client snapshot
-            </p>
+            <div className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#5FB3A2]" />
+              <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#397B62]">
+                Client snapshot
+              </p>
+            </div>
 
-            <h2 className="mt-1 text-base font-semibold tracking-[-0.025em] text-[#292521]">
+            <h2 className="mt-1.5 text-lg font-semibold tracking-[-0.035em] text-[#0F172A]">
               Account overview
             </h2>
+            <p className="mt-1 text-xs text-[#667085]">
+              A quick summary of this client&apos;s workspace.
+            </p>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#ebe6e0] bg-white px-3 py-2">
-            <Sparkles size={12} className="text-[#a18a78]" />
-            <span className="text-[10px] font-medium text-[#81766b]">
+          <div className="inline-flex items-center gap-2 rounded-xl border border-[#E9E6E0] bg-white px-3 py-2">
+            <Sparkles size={13} className="text-[#5FB3A2]" />
+            <span className="text-[10px] font-semibold text-[#667085]">
               Profile insights
             </span>
           </div>
@@ -819,15 +841,15 @@ export const ClientDetailPage = () => {
         className="min-w-0"
       >
         <div className="mb-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#a18a78]">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#397B62]">
             Client workspace
           </p>
-          <p className="mt-1 text-xs text-[#8b837b]">
+          <p className="mt-1 text-xs text-[#667085]">
             Explore account details, related projects, and recent activity.
           </p>
         </div>
 
-        <div className="min-w-0 overflow-x-auto rounded-xl border border-[#e9e5e0] bg-white px-2 py-1.5">
+        <div className="min-w-0 overflow-x-auto rounded-xl border border-[#E9E6E0] bg-white p-1.5">
           <ClientDetailTabs
             activeTab={activeTab}
             onChange={setActiveTab}
@@ -838,6 +860,9 @@ export const ClientDetailPage = () => {
       {/* Active tab content */}
       <motion.section
         key={activeTab}
+        id={`client-panel-${activeTab}`}
+        role="tabpanel"
+        aria-labelledby={`client-tab-${activeTab}`}
         initial={{ opacity: 0, y: 7 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: "easeOut" }}
@@ -845,12 +870,12 @@ export const ClientDetailPage = () => {
       >
         {activeTab === "overview" && (
           <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:gap-5">
-            <div className="min-w-0 overflow-hidden rounded-2xl border border-[#e9e5e0] bg-white">
-              <div className="border-b border-[#f0ede9] px-4 py-4 sm:px-5">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-[#a18a78]">
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-[#E9E6E0] bg-white">
+              <div className="border-b border-[#F0EEE9] px-4 py-4 sm:px-5">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-[#397B62]">
                   Account details
                 </p>
-                <h3 className="mt-1 text-sm font-semibold text-[#292521]">
+                <h3 className="mt-1 text-sm font-semibold text-[#0F172A]">
                   Client information
                 </h3>
               </div>
@@ -861,19 +886,19 @@ export const ClientDetailPage = () => {
             </div>
 
             <div className="min-w-0 space-y-4">
-              <div className="min-w-0 overflow-hidden rounded-2xl border border-[#e9e5e0] bg-white">
-                <div className="flex items-center justify-between gap-3 border-b border-[#f0ede9] px-4 py-4 sm:px-5">
+              <div className="min-w-0 overflow-hidden rounded-2xl border border-[#E9E6E0] bg-white">
+                <div className="flex items-center justify-between gap-3 border-b border-[#F0EEE9] px-4 py-4 sm:px-5">
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-[#a18a78]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-[#397B62]">
                       Delivery
                     </p>
-                    <h3 className="mt-1 text-sm font-semibold text-[#292521]">
+                    <h3 className="mt-1 text-sm font-semibold text-[#0F172A]">
                       Client projects
                     </h3>
                   </div>
 
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f7f2ed] text-[#927355]">
-                    <FolderKanban size={15} />
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DDECE7] bg-[#EAF4F1] text-[#397B62]">
+                    <FolderKanban size={16} />
                   </div>
                 </div>
 
@@ -887,13 +912,13 @@ export const ClientDetailPage = () => {
                 </div>
               </div>
 
-              <div className="min-w-0 overflow-hidden rounded-2xl border border-[#e9e5e0] bg-white">
-                <div className="flex items-center justify-between gap-3 border-b border-[#f0ede9] px-4 py-4 sm:px-5">
+              <div className="min-w-0 overflow-hidden rounded-2xl border border-[#E9E6E0] bg-white">
+                <div className="flex items-center justify-between gap-3 border-b border-[#F0EEE9] px-4 py-4 sm:px-5">
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-[#a18a78]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-[#397B62]">
                       Timeline
                     </p>
-                    <h3 className="mt-1 text-sm font-semibold text-[#292521]">
+                    <h3 className="mt-1 text-sm font-semibold text-[#0F172A]">
                       Recent activity
                     </h3>
                   </div>
@@ -901,7 +926,7 @@ export const ClientDetailPage = () => {
                   <button
                     type="button"
                     onClick={() => setActiveTab("activity")}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10px] font-semibold text-[#8a6c50] transition hover:bg-[#f8f3ee]"
+                    className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[10px] font-semibold text-[#397B62] transition hover:bg-[#EAF4F1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5FB3A2]"
                   >
                     View all
                     <ArrowRight size={12} />
@@ -922,17 +947,17 @@ export const ClientDetailPage = () => {
         )}
 
         {activeTab === "projects" && (
-          <div className="min-w-0 overflow-hidden rounded-2xl border border-[#e9e5e0] bg-white p-3 sm:p-5">
+          <div className="min-w-0 overflow-hidden rounded-2xl border border-[#E9E6E0] bg-white p-3 sm:p-5">
             <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f7f2ed] text-[#927355]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#DDECE7] bg-[#EAF4F1] text-[#397B62]">
                 <FolderKanban size={18} />
               </div>
 
               <div>
-                <h3 className="text-sm font-semibold text-[#292521]">
+                <h3 className="text-sm font-semibold text-[#0F172A]">
                   Client projects
                 </h3>
-                <p className="mt-1 text-[11px] text-[#8b837b]">
+                <p className="mt-1 text-[11px] text-[#667085]">
                   {loadingRelated
                     ? "Loading related projects..."
                     : `${projects.length} ${
@@ -951,17 +976,17 @@ export const ClientDetailPage = () => {
         )}
 
         {activeTab === "activity" && (
-          <div className="min-w-0 overflow-hidden rounded-2xl border border-[#e9e5e0] bg-white p-3 sm:p-5">
+          <div className="min-w-0 overflow-hidden rounded-2xl border border-[#E9E6E0] bg-white p-3 sm:p-5">
             <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f7f2ed] text-[#927355]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#DDECE7] bg-[#EAF4F1] text-[#397B62]">
                 <Activity size={18} />
               </div>
 
               <div>
-                <h3 className="text-sm font-semibold text-[#292521]">
+                <h3 className="text-sm font-semibold text-[#0F172A]">
                   Activity timeline
                 </h3>
-                <p className="mt-1 text-[11px] text-[#8b837b]">
+                <p className="mt-1 text-[11px] text-[#667085]">
                   {loadingRelated
                     ? "Loading workspace activity..."
                     : `${activities.length} recorded ${
@@ -983,13 +1008,13 @@ export const ClientDetailPage = () => {
       {/* Footer */}
       <motion.footer
         variants={sectionVariants}
-        className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ebe7e2] pt-4"
+        className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E9E6E0] pt-4"
       >
         <div className="min-w-0">
-          <p className="truncate text-[11px] font-medium text-[#756c63]">
+          <p className="truncate text-[11px] font-semibold text-[#475467]">
             {pageTitle}
           </p>
-          <p className="mt-1 text-[10px] text-[#a0978d]">
+          <p className="mt-1 text-[10px] text-[#98A2B3]">
             Client account · {clientStatus}
           </p>
         </div>
@@ -998,7 +1023,7 @@ export const ClientDetailPage = () => {
           type="button"
           disabled={loadingRelated}
           onClick={() => void loadRelated()}
-          className="inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-[10px] font-medium text-[#81766b] transition hover:bg-[#f5f1ec] hover:text-[#40372f] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-[10px] font-semibold text-[#667085] transition hover:bg-[#EAF4F1] hover:text-[#0F172A] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
             size={12}

@@ -3,7 +3,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, BriefcaseBusiness, CircleAlert } from "lucide-react";
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  CalendarDays,
+  CircleAlert,
+  Clock3,
+  FolderOpen,
+} from "lucide-react";
 
 type ProjectStatus =
   | "Planning"
@@ -38,16 +45,25 @@ interface ProjectsResponse {
 function getProjects(data: ProjectsResponse): AdminProject[] {
   if (Array.isArray(data.projects)) return data.projects;
   if (Array.isArray(data.data)) return data.data;
-  if (data.data && !Array.isArray(data.data) && Array.isArray(data.data.projects)) {
+
+  if (
+    data.data &&
+    !Array.isArray(data.data) &&
+    Array.isArray(data.data.projects)
+  ) {
     return data.data.projects;
   }
+
   return [];
 }
 
 function clientName(client: AdminProject["client"]) {
   if (!client) return "—";
   if (typeof client === "string") return "Client";
-  return [client.fname, client.lname].filter(Boolean).join(" ") || "Client";
+
+  return (
+    [client.fname, client.lname].filter(Boolean).join(" ") || "Client"
+  );
 }
 
 function formatDeadline(value?: string | null) {
@@ -64,7 +80,11 @@ function formatDeadline(value?: string | null) {
 }
 
 function isOverdue(project: AdminProject) {
-  if (!project.deadline || project.status === "Completed" || project.status === "Cancelled") {
+  if (
+    !project.deadline ||
+    project.status === "Completed" ||
+    project.status === "Cancelled"
+  ) {
     return false;
   }
 
@@ -76,20 +96,77 @@ function isOverdue(project: AdminProject) {
 }
 
 function statusStyle(status: string, overdue: boolean) {
-  if (overdue) return "border-rose-200 bg-rose-50 text-rose-700";
+  if (overdue) {
+    return "border-[#E9C9C7] bg-[#F8EEEE] text-[#B65B58]";
+  }
 
   switch (status) {
     case "Completed":
-      return "border-emerald-200 bg-emerald-50 text-emerald-700";
+      return "border-[#D6E7DC] bg-[#EDF5F0] text-[#397B62]";
+
     case "In Progress":
-      return "border-blue-200 bg-blue-50 text-blue-700";
+      return "border-[#D6E5EC] bg-[#EEF3F6] text-[#587F9B]";
+
     case "On Hold":
-      return "border-amber-200 bg-amber-50 text-amber-700";
+      return "border-[#E9DEC7] bg-[#F8F2E7] text-[#A77B32]";
+
     case "Planning":
-      return "border-[#e8e8e8] bg-[#f8f8f8] text-[#666]";
+      return "border-[#E9E6E0] bg-[#F4F2EE] text-[#667085]";
+
+    case "Cancelled":
+      return "border-[#E9C9C7] bg-[#F8EEEE] text-[#B65B58]";
+
     default:
-      return "border-[#e8e8e8] bg-white text-[#666]";
+      return "border-[#E9E6E0] bg-white text-[#667085]";
   }
+}
+
+function StatusIndicator({
+  status,
+  overdue,
+}: {
+  status: string;
+  overdue: boolean;
+}) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-semibold ${statusStyle(
+        status,
+        overdue
+      )}`}
+    >
+      {overdue ? (
+        <CircleAlert size={11} />
+      ) : (
+        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+      )}
+
+      {overdue ? "Overdue" : status}
+    </span>
+  );
+}
+
+function ProjectSkeleton() {
+  return (
+    <div className="space-y-4 p-5">
+      {Array.from({ length: 4 }).map((_, index) => (
+        <div
+          key={index}
+          className="flex items-center gap-4"
+        >
+          <div className="h-10 w-10 shrink-0 animate-pulse rounded-xl bg-[#F4F2EE]" />
+
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="h-3 w-2/3 animate-pulse rounded bg-[#F4F2EE]" />
+            <div className="h-2.5 w-1/3 animate-pulse rounded bg-[#F8F7F4]" />
+          </div>
+
+          <div className="hidden h-6 w-20 animate-pulse rounded-full bg-[#F4F2EE] sm:block" />
+          <div className="hidden h-3 w-16 animate-pulse rounded bg-[#F4F2EE] lg:block" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function ProjectsRequiringAttention() {
@@ -111,91 +188,166 @@ export default function ProjectsRequiringAttention() {
           signal: controller.signal,
         });
 
-        if (!response.ok) throw new Error("Unable to load projects.");
+        if (!response.ok) {
+          throw new Error("Unable to load projects.");
+        }
 
         const data = (await response.json()) as ProjectsResponse;
         const allProjects = getProjects(data);
 
         const attentionProjects = allProjects
-          .filter((project) => project.status !== "Completed" && project.status !== "Cancelled")
+          .filter(
+            (project) =>
+              project.status !== "Completed" &&
+              project.status !== "Cancelled"
+          )
           .sort((a, b) => {
-            const overdueDifference = Number(isOverdue(b)) - Number(isOverdue(a));
-            if (overdueDifference !== 0) return overdueDifference;
+            const overdueDifference =
+              Number(isOverdue(b)) - Number(isOverdue(a));
 
-            const deadlineA = a.deadline ? new Date(a.deadline).getTime() : Infinity;
-            const deadlineB = b.deadline ? new Date(b.deadline).getTime() : Infinity;
+            if (overdueDifference !== 0) {
+              return overdueDifference;
+            }
+
+            const deadlineA = a.deadline
+              ? new Date(a.deadline).getTime()
+              : Infinity;
+
+            const deadlineB = b.deadline
+              ? new Date(b.deadline).getTime()
+              : Infinity;
+
             return deadlineA - deadlineB;
           })
           .slice(0, 5);
 
         setProjects(attentionProjects);
       } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") return;
-        setError(err instanceof Error ? err.message : "Unable to load projects.");
+        if (err instanceof Error && err.name === "AbortError") {
+          return;
+        }
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load projects."
+        );
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }
 
     void loadProjects();
+
     return () => controller.abort();
   }, []);
 
+  const overdueCount = projects.filter(isOverdue).length;
+
   return (
-    <section className="min-w-0 overflow-hidden rounded-[6px] border border-[#e8e8e8] bg-white">
-      <div className="flex items-center justify-between gap-3 border-b border-[#ededed] px-4 py-3.5">
-        <div>
-          <h2 className="text-[11px] font-semibold text-[#222]">
-            Projects requiring attention
-          </h2>
-          <p className="mt-0.5 text-[9px] text-[#999]">
-            Keep track of ongoing client work
-          </p>
+    <section className="min-w-0 overflow-hidden rounded-2xl border border-[#E9E6E0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.025)]">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9E6E0] px-5 py-5 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF4F1] text-[#397B62]">
+            <BriefcaseBusiness size={18} />
+          </div>
+
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold tracking-tight text-[#0F172A]">
+              Projects requiring attention
+            </h2>
+
+            <p className="mt-1 text-xs text-[#667085]">
+              Keep track of ongoing client work
+            </p>
+          </div>
         </div>
 
         <Link
           href="/admin/projects"
-          className="flex shrink-0 items-center gap-1 text-[9px] font-medium text-[#777] transition-colors hover:text-[#111]"
+          className="group inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-[#667085] transition-all hover:bg-[#EAF4F1] hover:text-[#397B62]"
         >
-          View all <ArrowRight size={11} />
+          View all
+          <ArrowRight
+            size={14}
+            className="transition-transform group-hover:translate-x-0.5"
+          />
         </Link>
       </div>
 
+      {/* Summary */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[#E9E6E0] bg-[#F8F7F4]/70 px-5 py-3 sm:px-6">
+        <div className="flex items-center gap-2">
+          <FolderOpen size={13} className="text-[#667085]" />
+
+          <span className="text-xs text-[#667085]">
+            <span className="font-semibold text-[#0F172A]">
+              {loading ? "—" : projects.length}
+            </span>{" "}
+            active projects shown
+          </span>
+        </div>
+
+        {!loading && overdueCount > 0 && (
+          <div className="flex items-center gap-2">
+            <CircleAlert size={13} className="text-[#B65B58]" />
+
+            <span className="text-xs font-medium text-[#B65B58]">
+              {overdueCount} overdue
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[610px] border-collapse text-left">
+        <table className="w-full min-w-[680px] border-collapse text-left">
           <thead>
-            <tr className="border-b border-[#f0f0f0] bg-[#fdfdfd]">
-              {["Project", "Client", "Status", "Deadline", "Progress"].map((heading) => (
-                <th
-                  key={heading}
-                  className="px-4 py-2.5 text-[9px] font-medium text-[#999]"
-                >
-                  {heading}
-                </th>
-              ))}
+            <tr className="border-b border-[#E9E6E0] bg-[#FCFBF9]">
+              {["Project", "Client", "Status", "Deadline", "Progress"].map(
+                (heading) => (
+                  <th
+                    key={heading}
+                    className="px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#98A2B3] sm:px-6"
+                  >
+                    {heading}
+                  </th>
+                )
+              )}
             </tr>
           </thead>
 
           <tbody>
-            {loading &&
-              Array.from({ length: 3 }).map((_, index) => (
-                <tr key={index} className="border-b border-[#f2f2f2]">
-                  {Array.from({ length: 5 }).map((__, cell) => (
-                    <td key={cell} className="px-4 py-3">
-                      <div className="h-3 animate-pulse rounded bg-[#f1f1f1]" />
-                    </td>
-                  ))}
-                </tr>
-              ))}
+            {loading && (
+              <tr>
+                <td colSpan={5} className="p-0">
+                  <ProjectSkeleton />
+                </td>
+              </tr>
+            )}
 
             {!loading && error && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-[10px] text-[#888]">
-                  {error}{" "}
+                <td colSpan={5} className="px-5 py-12 text-center">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#F8EEEE] text-[#B65B58]">
+                    <CircleAlert size={19} />
+                  </div>
+
+                  <p className="mt-3 text-sm font-semibold text-[#0F172A]">
+                    Projects unavailable
+                  </p>
+
+                  <p className="mt-1 text-xs text-[#667085]">
+                    {error}
+                  </p>
+
                   <button
                     type="button"
                     onClick={() => window.location.reload()}
-                    className="underline underline-offset-2"
+                    className="mt-4 rounded-lg bg-[#0F172A] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#263550]"
                   >
                     Retry
                   </button>
@@ -205,10 +357,17 @@ export default function ProjectsRequiringAttention() {
 
             {!loading && !error && projects.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-10 text-center">
-                  <BriefcaseBusiness size={18} className="mx-auto text-[#bbb]" />
-                  <p className="mt-2 text-[10px] text-[#888]">
-                    No active projects need attention.
+                <td colSpan={5} className="px-5 py-14 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF4F1] text-[#5FB3A2]">
+                    <BriefcaseBusiness size={21} />
+                  </div>
+
+                  <p className="mt-3 text-sm font-semibold text-[#0F172A]">
+                    All caught up
+                  </p>
+
+                  <p className="mt-1 text-xs text-[#667085]">
+                    No active projects need attention right now.
                   </p>
                 </td>
               </tr>
@@ -218,53 +377,75 @@ export default function ProjectsRequiringAttention() {
               !error &&
               projects.map((project) => {
                 const overdue = isOverdue(project);
-                const progress = Math.min(100, Math.max(0, project.progress ?? 0));
+                const progress = Math.min(
+                  100,
+                  Math.max(0, project.progress ?? 0)
+                );
 
                 return (
                   <tr
                     key={project._id}
-                    className="border-b border-[#f1f1f1] last:border-0 transition-colors hover:bg-[#fdfdfd]"
+                    className="group border-b border-[#F0EEEB] transition-colors last:border-0 hover:bg-[#FCFBF9]"
                   >
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-4 sm:px-6">
                       <Link
                         href={`/admin/projects/${project._id}`}
-                        className="block max-w-[150px] truncate text-[10px] font-medium text-[#333] hover:text-black hover:underline hover:underline-offset-2"
+                        className="block max-w-[190px] truncate text-xs font-semibold text-[#0F172A] transition-colors hover:text-[#397B62] hover:underline hover:underline-offset-4"
                       >
                         {project.title}
                       </Link>
+
                       {project.type && (
-                        <p className="mt-1 max-w-[150px] truncate text-[9px] text-[#aaa]">
+                        <p className="mt-1.5 max-w-[190px] truncate text-[11px] text-[#98A2B3]">
                           {project.type}
                         </p>
                       )}
                     </td>
 
-                    <td className="px-4 py-3 text-[10px] text-[#666]">
+                    <td className="px-5 py-4 text-xs text-[#667085] sm:px-6">
                       {clientName(project.client)}
                     </td>
 
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1 text-[8px] font-medium ${statusStyle(project.status, overdue)}`}
+                    <td className="px-5 py-4 sm:px-6">
+                      <StatusIndicator
+                        status={project.status}
+                        overdue={overdue}
+                      />
+                    </td>
+
+                    <td className="px-5 py-4 sm:px-6">
+                      <div
+                        className={`flex items-center gap-2 whitespace-nowrap text-xs ${
+                          overdue
+                            ? "font-semibold text-[#B65B58]"
+                            : "text-[#667085]"
+                        }`}
                       >
-                        {overdue && <CircleAlert size={9} />}
-                        {overdue ? "Overdue" : project.status}
-                      </span>
+                        <CalendarDays
+                          size={13}
+                          className={
+                            overdue ? "text-[#B65B58]" : "text-[#98A2B3]"
+                          }
+                        />
+
+                        {formatDeadline(project.deadline)}
+                      </div>
                     </td>
 
-                    <td className={`whitespace-nowrap px-4 py-3 text-[9px] ${overdue ? "font-medium text-rose-600" : "text-[#777]"}`}>
-                      {formatDeadline(project.deadline)}
-                    </td>
-
-                    <td className="px-4 py-3">
-                      <div className="flex min-w-[95px] items-center gap-2">
-                        <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-[#ededed]">
+                    <td className="px-5 py-4 sm:px-6">
+                      <div className="flex min-w-[110px] items-center gap-3">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#F0EEEB]">
                           <div
-                            className="h-full rounded-full bg-[#333] transition-all"
+                            className={`h-full rounded-full transition-all ${
+                              progress === 100
+                                ? "bg-[#397B62]"
+                                : "bg-[#5FB3A2]"
+                            }`}
                             style={{ width: `${progress}%` }}
                           />
                         </div>
-                        <span className="w-7 text-right text-[9px] tabular-nums text-[#777]">
+
+                        <span className="w-8 text-right text-[11px] font-semibold tabular-nums text-[#667085]">
                           {progress}%
                         </span>
                       </div>
@@ -275,6 +456,26 @@ export default function ProjectsRequiringAttention() {
           </tbody>
         </table>
       </div>
+
+      {/* Footer */}
+      {!loading && !error && projects.length > 0 && (
+        <div className="flex items-center justify-between gap-3 border-t border-[#E9E6E0] bg-[#FCFBF9] px-5 py-3 sm:px-6">
+          <div className="flex items-center gap-2">
+            <Clock3 size={13} className="text-[#98A2B3]" />
+
+            <span className="text-[10px] text-[#98A2B3]">
+              Sorted by deadline and urgency
+            </span>
+          </div>
+
+          <Link
+            href="/admin/projects"
+            className="text-[10px] font-semibold text-[#397B62] transition-colors hover:text-[#0F172A]"
+          >
+            Manage projects
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

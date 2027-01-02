@@ -1,4 +1,5 @@
 "use client";
+
 import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
@@ -13,6 +14,9 @@ import {
   Inbox,
   AlertCircle,
   RotateCcw,
+  ArrowUpRight,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { ActivityTimeline, ActivityItem } from "./Timeline";
 
@@ -39,6 +43,38 @@ interface ActivityResponse {
 
 const filterLabel = (value: string) =>
   filters.find((filter) => filter.value === value)?.label ?? "All activity";
+
+function OverviewMetric({
+  icon: Icon,
+  label,
+  value,
+  detail,
+}: {
+  icon: typeof Activity;
+  label: string;
+  value: string;
+  detail: string;
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-3 border-b border-[#E9E6E0] py-4 last:border-b-0 sm:border-b-0 sm:border-r sm:py-1 sm:pr-5 sm:last:border-r-0 sm:last:pr-0">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E9E6E0] bg-[#F8F7F4] text-[#5FB3A2]">
+        <Icon size={17} strokeWidth={1.8} />
+      </span>
+
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#98A2B3]">
+          {label}
+        </p>
+        <p className="mt-1 truncate text-xl font-semibold tracking-[-0.04em] text-[#0F172A] tabular-nums">
+          {value}
+        </p>
+        <p className="mt-0.5 truncate text-[10px] text-[#98A2B3]">
+          {detail}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export const Activities = () => {
   const [activeFilter, setActiveFilter] = useState("all");
@@ -113,153 +149,129 @@ export const Activities = () => {
     setPage(1);
   }
 
-  return (
-    <main className="min-h-full bg-[#f7f8fa] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        {/* Page heading */}
-        <header className="mb-8">
-          <div className="mb-4 flex items-center gap-2 text-xs font-medium text-neutral-500">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 shadow-sm">
-              <Layers3 size={14} />
-            </span>
-            <span>Workspace</span>
-            <span className="text-neutral-300">/</span>
-            <span className="text-neutral-900">Activity</span>
-          </div>
+  const hasFilters = activeFilter !== "all" || Boolean(search.trim());
 
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div className="max-w-2xl">
-              <div className="mb-2 flex items-center gap-2">
-                <h1 className="text-2xl font-semibold tracking-tight text-neutral-950 sm:text-3xl">
-                  Activity
-                </h1>
-              </div>
-              <p className="text-sm leading-6 text-neutral-500 sm:text-[15px]">
-                A clear view of the latest changes, updates, and activity
-                across your workspace.
-              </p>
+  return (
+    <main className="min-h-full bg-[#F8F7F4] px-4 py-6 sm:px-6 sm:py-8 lg:px-9">
+      <div className="mx-auto max-w-[1440px]">
+        {/* Breadcrumb */}
+        <div className="mb-6 flex items-center gap-2 text-[11px] font-medium text-[#98A2B3]">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#E9E6E0] bg-white text-[#667085]">
+            <Layers3 size={13} />
+          </span>
+          <span>Workspace</span>
+          <span className="text-[#D0CEC8]">/</span>
+          <span className="text-[#0F172A]">Activity</span>
+        </div>
+
+        {/* Page introduction */}
+        <header className="mb-7 flex flex-col gap-5 border-b border-[#E9E6E0] pb-7 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#DDEBE6] bg-[#EAF4F1] px-2.5 py-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#5FB3A2]" />
+              <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#438F80]">
+                Workspace overview
+              </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => void loadActivities(true)}
-              disabled={loading || refreshing}
-              className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-neutral-200 bg-white px-4 text-xs font-semibold text-neutral-700 shadow-sm transition duration-200 hover:border-neutral-300 hover:bg-neutral-50 hover:shadow disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
-            >
-              <RefreshCw
-                size={14}
-                className={refreshing ? "animate-spin" : ""}
-              />
-              {refreshing ? "Refreshing..." : "Refresh activity"}
-            </button>
+            <h1 className="text-[30px] font-semibold tracking-[-0.055em] text-[#0F172A] sm:text-[38px]">
+              Activity
+            </h1>
+
+            <p className="mt-2 max-w-xl text-[13px] leading-6 text-[#667085]">
+              Keep track of the work happening across your workspace, from
+              project updates to shared files and completed tasks.
+            </p>
           </div>
+
+          <button
+            type="button"
+            onClick={() => void loadActivities(true)}
+            disabled={loading || refreshing}
+            className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-[#E3E0D9] bg-white px-4 text-[11px] font-semibold text-[#344054] shadow-[0_2px_5px_rgba(15,23,42,0.03)] transition duration-200 hover:border-[#BFD9D1] hover:bg-[#FDFDFC] hover:text-[#438F80] disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
+          >
+            <RefreshCw
+              size={13}
+              className={refreshing ? "animate-spin" : ""}
+            />
+            {refreshing ? "Refreshing..." : "Refresh activity"}
+          </button>
         </header>
 
-        {/* Overview cards */}
+        {/* Overview */}
         <section
           aria-label="Activity overview"
-          className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3"
+          className="mb-6 overflow-hidden rounded-2xl border border-[#E9E6E0] bg-white p-5 shadow-[0_3px_12px_rgba(15,23,42,0.025)] sm:p-6"
         >
-          <div className="group rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm transition hover:border-neutral-300 hover:shadow-md">
-            <div className="flex items-start justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700 transition group-hover:bg-neutral-900 group-hover:text-white">
-                <Activity size={18} />
-              </div>
-              <span className="rounded-lg border border-neutral-100 bg-neutral-50 px-2 py-1 text-[10px] font-medium text-neutral-500">
-                {activeFilter === "all" ? "All categories" : "Filtered view"}
-              </span>
-            </div>
-            <div className="mt-5">
-              <p className="text-xs font-medium text-neutral-500">
-                Matching events
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-[#98A2B3]">
+                At a glance
               </p>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="text-3xl font-semibold tracking-tight text-neutral-950 tabular-nums">
-                  {loading ? "—" : total.toLocaleString()}
-                </span>
-                <span className="text-xs text-neutral-400">total results</span>
-              </div>
+              <h2 className="mt-1 text-sm font-semibold tracking-tight text-[#0F172A]">
+                Workspace activity
+              </h2>
             </div>
+
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#E9E6E0] bg-[#F8F7F4] px-3 py-1.5 text-[10px] font-medium text-[#667085]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#5FB3A2]" />
+              {activeFilter === "all" ? "All categories" : "Filtered results"}
+            </span>
           </div>
 
-          <div className="group rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm transition hover:border-neutral-300 hover:shadow-md">
-            <div className="flex items-start justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 transition group-hover:bg-blue-600 group-hover:text-white">
-                <Layers3 size={18} />
-              </div>
-              <span className="rounded-lg border border-blue-100 bg-blue-50 px-2 py-1 text-[10px] font-medium text-blue-700">
-                Current view
-              </span>
-            </div>
-            <div className="mt-5">
-              <p className="text-xs font-medium text-neutral-500">
-                Activity category
-              </p>
-              <p className="mt-1 truncate text-xl font-semibold tracking-tight text-neutral-950">
-                {filterLabel(activeFilter)}
-              </p>
-              <p className="mt-1 text-xs text-neutral-400">
-                Selected filter
-              </p>
-            </div>
-          </div>
-
-          <div className="group rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-sm transition hover:border-neutral-300 hover:shadow-md">
-            <div className="flex items-start justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700 transition group-hover:bg-violet-600 group-hover:text-white">
-                <CalendarDays size={18} />
-              </div>
-              <span className="rounded-lg border border-violet-100 bg-violet-50 px-2 py-1 text-[10px] font-medium text-violet-700">
-                Pagination
-              </span>
-            </div>
-            <div className="mt-5">
-              <p className="text-xs font-medium text-neutral-500">
-                Current page
-              </p>
-              <p className="mt-1 text-xl font-semibold tracking-tight text-neutral-950 tabular-nums">
-                {page}
-                <span className="ml-1 text-sm font-normal text-neutral-400">
-                  / {totalPages}
-                </span>
-              </p>
-              <p className="mt-1 text-xs text-neutral-400">
-                Browse your activity history
-              </p>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 sm:gap-5">
+            <OverviewMetric
+              icon={Activity}
+              label="Matching events"
+              value={loading ? "—" : total.toLocaleString()}
+              detail="Results for this view"
+            />
+            <OverviewMetric
+              icon={Layers3}
+              label="Category"
+              value={filterLabel(activeFilter)}
+              detail="Currently selected"
+            />
+            <OverviewMetric
+              icon={CalendarDays}
+              label="Current page"
+              value={`${page} / ${totalPages}`}
+              detail="Activity history pages"
+            />
           </div>
         </section>
 
-        {/* Activity panel */}
-        <section className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-sm">
-          <div className="border-b border-neutral-200/80 px-5 py-5 sm:px-6">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        {/* Activity history */}
+        <section className="overflow-hidden rounded-2xl border border-[#E9E6E0] bg-white shadow-[0_3px_14px_rgba(15,23,42,0.025)]">
+          {/* Toolbar */}
+          <div className="border-b border-[#E9E6E0] px-5 py-5 sm:px-6">
+            <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
               <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-neutral-950">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-[14px] font-semibold tracking-tight text-[#0F172A]">
                     Activity history
                   </h2>
-                  <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-600">
-                    {loading ? "Loading" : total.toLocaleString()}
+                  <span className="rounded-md border border-[#E9E6E0] bg-[#F8F7F4] px-2 py-1 text-[9px] font-semibold text-[#667085] tabular-nums">
+                    {loading ? "Loading" : `${total.toLocaleString()} events`}
                   </span>
                 </div>
-                <p className="mt-1 text-xs leading-5 text-neutral-500">
-                  Search and filter events to find the updates you need.
+                <p className="mt-1.5 text-[11px] leading-5 text-[#98A2B3]">
+                  Search, filter, and review workspace events.
                 </p>
               </div>
 
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <label className="relative block min-w-0 sm:w-48">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[190px_minmax(220px,300px)]">
+                <label className="relative block min-w-0">
                   <span className="sr-only">Filter activity type</span>
                   <Filter
-                    size={14}
+                    size={13}
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#98A2B3]"
                   />
                   <select
                     value={activeFilter}
                     onChange={(event) => changeFilter(event.target.value)}
-                    className="h-10 w-full appearance-none rounded-xl border border-neutral-200 bg-neutral-50/70 pl-9 pr-9 text-xs font-medium text-neutral-700 outline-none transition hover:bg-white focus:border-neutral-400 focus:bg-white focus:ring-4 focus:ring-neutral-100"
+                    className="h-10 w-full appearance-none rounded-xl border border-[#E9E6E0] bg-[#F8F7F4] pl-9 pr-9 text-[11px] font-medium text-[#344054] outline-none transition hover:border-[#D5D1C8] focus:border-[#5FB3A2] focus:bg-white focus:ring-4 focus:ring-[#5FB3A2]/10"
                   >
                     {filters.map((filter) => (
                       <option key={filter.value} value={filter.value}>
@@ -268,82 +280,83 @@ export const Activities = () => {
                     ))}
                   </select>
                   <ChevronRight
-                    size={14}
+                    size={13}
                     aria-hidden="true"
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rotate-90 text-neutral-400"
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rotate-90 text-[#98A2B3]"
                   />
                 </label>
 
-                <label className="relative block min-w-0 sm:w-64 lg:w-72">
+                <label className="relative block min-w-0">
                   <span className="sr-only">Search activity</span>
                   <Search
-                    size={15}
+                    size={14}
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#98A2B3]"
                   />
                   <input
                     type="search"
                     value={search}
                     onChange={(event) => changeSearch(event.target.value)}
                     placeholder="Search activity..."
-                    className="h-10 w-full rounded-xl border border-neutral-200 bg-neutral-50/70 pl-9 pr-9 text-xs text-neutral-800 outline-none transition placeholder:text-neutral-400 hover:bg-white focus:border-neutral-400 focus:bg-white focus:ring-4 focus:ring-neutral-100"
+                    className="h-10 w-full rounded-xl border border-[#E9E6E0] bg-[#F8F7F4] pl-9 pr-9 text-[11px] text-[#344054] outline-none transition placeholder:text-[#98A2B3] hover:border-[#D5D1C8] focus:border-[#5FB3A2] focus:bg-white focus:ring-4 focus:ring-[#5FB3A2]/10"
                   />
                   {search && (
                     <button
                       type="button"
                       aria-label="Clear search"
                       onClick={() => changeSearch("")}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded text-neutral-400 transition hover:text-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-300"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-[#98A2B3] transition hover:bg-[#EAF4F1] hover:text-[#438F80] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5FB3A2]"
                     >
-                      <RotateCcw size={13} />
+                      <X size={13} />
                     </button>
                   )}
                 </label>
               </div>
             </div>
 
-            {(activeFilter !== "all" || search.trim()) && (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="text-[11px] text-neutral-500">
-                  Active filters:
+            {hasFilters && (
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#F0EEE9] pt-4">
+                <span className="mr-1 text-[10px] font-medium text-[#98A2B3]">
+                  Active filters
                 </span>
+
                 {activeFilter !== "all" && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-[11px] font-medium text-neutral-700">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDEBE6] bg-[#EAF4F1] px-2.5 py-1.5 text-[10px] font-semibold text-[#438F80]">
                     <CircleDot size={11} />
                     {filterLabel(activeFilter)}
                     <button
                       type="button"
                       onClick={() => changeFilter("all")}
                       aria-label="Remove category filter"
-                      className="ml-1 text-neutral-400 hover:text-neutral-900"
+                      className="ml-1 rounded p-0.5 text-[#438F80]/60 transition hover:bg-white hover:text-[#0F172A]"
                     >
-                      ×
+                      <X size={11} />
                     </button>
                   </span>
                 )}
+
                 {search.trim() && (
-                  <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-[11px] font-medium text-neutral-700">
-                    <Search size={11} />
-                    <span className="max-w-40 truncate">
-                      {search.trim()}
-                    </span>
+                  <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[#E9E6E0] bg-[#F8F7F4] px-2.5 py-1.5 text-[10px] font-medium text-[#667085]">
+                    <Search size={10} />
+                    <span className="max-w-40 truncate">{search.trim()}</span>
                     <button
                       type="button"
                       onClick={() => changeSearch("")}
                       aria-label="Remove search filter"
-                      className="ml-1 text-neutral-400 hover:text-neutral-900"
+                      className="ml-1 rounded p-0.5 text-[#98A2B3] transition hover:bg-white hover:text-[#0F172A]"
                     >
-                      ×
+                      <X size={11} />
                     </button>
                   </span>
                 )}
+
                 <button
                   type="button"
                   onClick={() => {
                     changeFilter("all");
                     changeSearch("");
                   }}
-                  className="text-[11px] font-medium text-neutral-500 underline-offset-4 transition hover:text-neutral-900 hover:underline"
+                  className="ml-1 text-[10px] font-semibold text-[#667085] underline-offset-4 transition hover:text-[#438F80] hover:underline"
                 >
                   Clear all
                 </button>
@@ -351,49 +364,54 @@ export const Activities = () => {
             )}
           </div>
 
-          <div className="p-4 sm:p-6">
+          {/* Timeline content */}
+          <div className="p-4 sm:p-6 lg:p-7">
             {error ? (
-              <div className="flex flex-col items-center rounded-2xl border border-red-100 bg-red-50/60 px-5 py-12 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-red-100 bg-white text-red-600 shadow-sm">
-                  <AlertCircle size={21} />
+              <div className="flex flex-col items-center rounded-2xl border border-[#EEDDDD] bg-[#FDF8F7] px-5 py-14 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#EEDDDD] bg-white text-[#B65B58]">
+                  <AlertCircle size={20} />
                 </div>
-                <h3 className="mt-4 text-sm font-semibold text-neutral-900">
-                  We couldn&apos;t load your activity
+                <h3 className="mt-4 text-sm font-semibold text-[#0F172A]">
+                  Activity couldn&apos;t be loaded
                 </h3>
-                <p role="alert" className="mt-2 max-w-md text-xs leading-5 text-red-700">
+                <p
+                  role="alert"
+                  className="mt-2 max-w-md text-[11px] leading-5 text-[#B65B58]"
+                >
                   {error}
                 </p>
                 <button
                   type="button"
                   onClick={() => void loadActivities()}
-                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-neutral-700"
+                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#0F172A] px-4 py-2.5 text-[11px] font-semibold text-white transition hover:bg-[#263653]"
                 >
-                  <RefreshCw size={13} />
+                  <RefreshCw size={12} />
                   Try again
                 </button>
               </div>
             ) : !loading && activities.length === 0 ? (
-              <div className="flex flex-col items-center rounded-2xl border border-dashed border-neutral-200 bg-neutral-50/50 px-5 py-14 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-neutral-200 bg-white text-neutral-400 shadow-sm">
-                  <Inbox size={24} />
+              <div className="flex flex-col items-center rounded-2xl border border-dashed border-[#DEDCD5] bg-[#FAF9F7] px-5 py-16 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#E9E6E0] bg-white text-[#98A2B3]">
+                  <Inbox size={23} strokeWidth={1.5} />
                 </div>
-                <h3 className="mt-4 text-sm font-semibold text-neutral-900">
+                <h3 className="mt-4 text-sm font-semibold text-[#0F172A]">
                   No activity found
                 </h3>
-                <p className="mt-2 max-w-sm text-xs leading-5 text-neutral-500">
-                  {search.trim() || activeFilter !== "all"
-                    ? "Try changing your search or selecting a different category."
+                <p className="mt-2 max-w-sm text-[11px] leading-6 text-[#667085]">
+                  {hasFilters
+                    ? "Nothing matches your current search or category. Try adjusting your filters."
                     : "Workspace events will appear here as activity is recorded."}
                 </p>
-                {(search.trim() || activeFilter !== "all") && (
+                {hasFilters && (
                   <button
                     type="button"
                     onClick={() => {
                       changeFilter("all");
                       changeSearch("");
                     }}
-                    className="mt-4 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-700 shadow-sm transition hover:bg-neutral-50"
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl border border-[#E9E6E0] bg-white px-3.5 py-2.5 text-[10px] font-semibold text-[#344054] transition hover:border-[#BFD9D1] hover:text-[#438F80]"
                   >
+                    <RotateCcw size={12} />
                     Clear filters
                   </button>
                 )}
@@ -405,13 +423,14 @@ export const Activities = () => {
               />
             )}
 
+            {/* Pagination */}
             {!loading && !error && total > 0 && (
-              <div className="mt-6 flex flex-col gap-4 border-t border-neutral-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-7 flex flex-col gap-4 border-t border-[#E9E6E0] pt-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-xs font-medium text-neutral-700">
+                  <p className="text-[11px] font-semibold text-[#344054]">
                     Page {page} of {totalPages}
                   </p>
-                  <p className="mt-1 text-[11px] text-neutral-400">
+                  <p className="mt-1 text-[10px] text-[#98A2B3]">
                     {total.toLocaleString()}{" "}
                     {total === 1 ? "event" : "events"} matching your filters
                   </p>
@@ -427,15 +446,15 @@ export const Activities = () => {
                     onClick={() =>
                       setPage((value) => Math.max(1, value - 1))
                     }
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-600 transition hover:border-neutral-300 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E9E6E0] bg-white px-3 text-[10px] font-semibold text-[#667085] transition hover:border-[#BFD9D1] hover:text-[#438F80] disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <ChevronLeft size={14} />
+                    <ChevronLeft size={13} />
                     Previous
                   </button>
 
                   <span
                     aria-live="polite"
-                    className="flex h-9 min-w-9 items-center justify-center rounded-xl bg-neutral-900 px-3 text-xs font-semibold text-white tabular-nums"
+                    className="flex h-9 min-w-9 items-center justify-center rounded-xl bg-[#0F172A] px-3 text-[11px] font-semibold text-white tabular-nums"
                   >
                     {page}
                   </span>
@@ -446,27 +465,17 @@ export const Activities = () => {
                     onClick={() =>
                       setPage((value) => Math.min(totalPages, value + 1))
                     }
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-600 transition hover:border-neutral-300 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E9E6E0] bg-white px-3 text-[10px] font-semibold text-[#667085] transition hover:border-[#BFD9D1] hover:text-[#438F80] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Next
-                    <ChevronRight size={14} />
+                    <ChevronRight size={13} />
                   </button>
                 </nav>
               </div>
             )}
           </div>
         </section>
-
-        <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-neutral-400">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            Activity feed
-          </span>
-          <span>
-            Showing {loading ? "…" : activities.length} events on this page
-          </span>
-        </footer>
       </div>
     </main>
   );
-}
+};

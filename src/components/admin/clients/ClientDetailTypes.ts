@@ -1,4 +1,3 @@
-
 export type ClientAccountStatus = "Active" | "Invited" | "Disabled";
 
 export interface ClientDetail {

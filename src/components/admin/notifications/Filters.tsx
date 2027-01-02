@@ -1,4 +1,3 @@
-
 "use client";
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
 
@@ -13,10 +12,7 @@ export type NotificationTypeFilter =
   | "milestone"
   | "system";
 
-export type NotificationReadFilter =
-  | "all"
-  | "unread"
-  | "read";
+export type NotificationReadFilter = "all" | "unread" | "read";
 
 interface NotificationFiltersProps {
   type: NotificationTypeFilter;
@@ -50,7 +46,7 @@ const readOptions: {
 ];
 
 const selectClass =
-  "h-9 w-full rounded-md border border-neutral-200 bg-white px-3 text-xs text-neutral-700 outline-none transition focus:border-neutral-400 focus:ring-2 focus:ring-neutral-100";
+  "h-10 w-full rounded-xl border border-[#E9E6E0] bg-[#FAF9F7] px-3.5 text-xs font-medium text-[#344054] outline-none transition-all hover:border-[#D5D0C7] focus:border-[#5FB3A2] focus:bg-white focus:ring-2 focus:ring-[#EAF4F1]";
 
 export const NotificationFilters = ({
   type,
@@ -63,17 +59,40 @@ export const NotificationFilters = ({
     type !== "all" || readStatus !== "all";
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-      <div className="flex items-center gap-2 pb-0.5 text-neutral-500 sm:mr-1">
-        <SlidersHorizontal size={14} />
-        <span className="text-xs font-medium">Filters</span>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EAF4F1] text-[#397F70]">
+            <SlidersHorizontal size={15} />
+          </span>
+
+          <div>
+            <h3 className="text-xs font-semibold text-[#0F172A]">
+              Filter notifications
+            </h3>
+            <p className="mt-0.5 text-[11px] text-[#98A2B3]">
+              Narrow down the updates you want to see.
+            </p>
+          </div>
+        </div>
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={onReset}
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-[#667085] transition-colors hover:bg-[#F4F2EE] hover:text-[#0F172A]"
+          >
+            <RotateCcw size={13} />
+            Reset filters
+          </button>
+        )}
       </div>
 
-      <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
           <label
             htmlFor="notification-type"
-            className="block text-[11px] font-medium text-neutral-500"
+            className="block text-[11px] font-semibold text-[#667085]"
           >
             Notification type
           </label>
@@ -96,10 +115,10 @@ export const NotificationFilters = ({
           </select>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label
             htmlFor="notification-read-status"
-            className="block text-[11px] font-medium text-neutral-500"
+            className="block text-[11px] font-semibold text-[#667085]"
           >
             Read status
           </label>
@@ -124,15 +143,24 @@ export const NotificationFilters = ({
       </div>
 
       {hasActiveFilters && (
-        <button
-          type="button"
-          onClick={onReset}
-          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900"
-        >
-          <RotateCcw size={12} />
-          Reset
-        </button>
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#F0EEEA] pt-3">
+          <span className="text-[11px] text-[#98A2B3]">
+            Active filters:
+          </span>
+
+          {type !== "all" && (
+            <span className="rounded-full border border-[#D5EAE5] bg-[#EAF4F1] px-2.5 py-1 text-[10px] font-semibold capitalize text-[#397F70]">
+              {type}
+            </span>
+          )}
+
+          {readStatus !== "all" && (
+            <span className="rounded-full border border-[#E9E6E0] bg-[#F4F2EE] px-2.5 py-1 text-[10px] font-semibold capitalize text-[#667085]">
+              {readStatus}
+            </span>
+          )}
+        </div>
       )}
     </div>
   );
-}
+};

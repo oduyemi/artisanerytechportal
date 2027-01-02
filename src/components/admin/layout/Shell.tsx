@@ -1,9 +1,10 @@
 
 "use client";
+
 import type { ReactNode } from "react";
 import { useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { useRouter } from "next/navigation";
+
 import AdminSidebar from "./Sidebar";
 import AdminHeader from "./Header";
 import { useAuth } from "@/context/AuthContext";
@@ -17,7 +18,6 @@ export default function AdminLayoutShell({
 }: AdminLayoutShellProps) {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
 
   useEffect(() => {
     if (loading) return;
@@ -34,31 +34,55 @@ export default function AdminLayoutShell({
 
   if (loading || !user || user.role !== "admin") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#fafafa]">
-        <div className="flex items-center gap-2 text-[11px] text-[#777]">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#e4e4e4] border-t-[#222]" />
-          Loading workspace...
+      <div className="flex min-h-dvh items-center justify-center bg-[#F8F7F4]">
+        <div className="
+          flex flex-col items-center gap-4
+          rounded-2xl border border-[#E9E6E0]
+          bg-white px-8 py-7
+          shadow-[0_8px_30px_rgba(15,23,42,0.04)]
+        ">
+          <span className="
+            h-8 w-8 animate-spin rounded-full
+            border-[3px] border-[#E9E6E0]
+            border-t-[#5FB3A2]
+          " />
+
+          <span className="
+            text-[11px] font-semibold tracking-wide
+            text-[#667085]
+          ">
+            Preparing your workspace...
+          </span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-white text-[#171717]">
+    <div className="
+      flex min-h-dvh w-full
+      overflow-x-clip bg-[#F8F7F4]
+    ">
+      {/* Responsive sidebar */}
       <AdminSidebar />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Main content */}
+      <div className="
+        flex min-h-dvh min-w-0 flex-1 flex-col
+        overflow-x-clip
+      ">
         <AdminHeader />
 
-        <motion.main
-          key={pathname}
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-          className="min-w-0 flex-1 bg-[#fcfcfc] px-4 py-5 sm:px-6 sm:py-6 lg:px-7 lg:py-7"
-        >
-          <div className="mx-auto w-full max-w-[1600px]">{children}</div>
-        </motion.main>
+        <main className="relative min-w-0 flex-1">
+          <div className="
+            mx-auto w-full min-w-0 max-w-[1600px]
+            px-4 py-5
+            sm:px-6
+            lg:px-8 lg:py-7
+          ">
+            {children}
+          </div>
+        </main>
       </div>
     </div>
   );

@@ -1,4 +1,3 @@
-
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import AdminLayoutShell from "@/components/admin/layout/Shell";

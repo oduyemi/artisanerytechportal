@@ -293,7 +293,7 @@ export const ProfileSettings = () => {
       const formData = new FormData();
       formData.append("file", selectedPhoto);
 
-      const response = await fetch("/api/admin/settings/avatar", {
+      const response = await fetch("/api/profile/avatar", {
         method: "POST",
         credentials: "include",
         body: formData,

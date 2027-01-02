@@ -26,7 +26,11 @@ export const ClientDetailTabs = ({
   onChange,
 }: ClientDetailTabsProps) => {
   return (
-    <div className="flex items-center gap-5 border-b border-[#eaeaea]">
+    <div
+      role="tablist"
+      aria-label="Client workspace sections"
+      className="flex min-w-max items-center gap-1"
+    >
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const active = activeTab === tab.id;
@@ -36,22 +40,36 @@ export const ClientDetailTabs = ({
             key={tab.id}
             type="button"
             role="tab"
+            id={`client-tab-${tab.id}`}
             aria-selected={active}
+            aria-controls={`client-panel-${tab.id}`}
             onClick={() => onChange(tab.id)}
             className={[
-              "relative inline-flex h-10 items-center gap-1.5 text-[10px] font-medium transition-colors",
-              active ? "text-[#191919]" : "text-[#929292] hover:text-[#444]",
+              "relative inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-xs font-semibold transition-all duration-150",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5FB3A2] focus-visible:ring-offset-2",
+              active
+                ? "bg-[#EAF4F1] text-[#0F172A]"
+                : "text-[#667085] hover:bg-[#F4F2EE] hover:text-[#0F172A]",
             ].join(" ")}
           >
-            <Icon size={12} strokeWidth={1.7} className="sm:hidden" />
+            <Icon
+              size={15}
+              strokeWidth={1.8}
+              className={active ? "text-[#397B62]" : "text-[#98A2B3]"}
+              aria-hidden="true"
+            />
+
             {tab.label}
 
             {active && (
-              <span className="absolute inset-x-0 bottom-[-1px] h-[2px] rounded-full bg-[#191919]" />
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 left-4 right-4 h-[2px] rounded-full bg-[#5FB3A2]"
+              />
             )}
           </button>
         );
       })}
     </div>
   );
-}
+};

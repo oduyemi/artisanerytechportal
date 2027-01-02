@@ -1,4 +1,5 @@
 "use client";
+
 import {
   Activity,
   Bell,
@@ -45,8 +46,8 @@ function getActivityStyle(activity: ActivityItem) {
   if (activity.type === "message") {
     return {
       Icon: MessageSquare,
-      icon: "bg-blue-50 text-blue-700 ring-blue-100",
-      dot: "bg-blue-500",
+      icon: "bg-[#EEF3F6] text-[#587F9B] border-[#DCE7ED]",
+      dot: "bg-[#587F9B]",
       label: "Message",
     };
   }
@@ -55,14 +56,14 @@ function getActivityStyle(activity: ActivityItem) {
     return activity.action === "completed"
       ? {
           Icon: CheckCircle2,
-          icon: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-          dot: "bg-emerald-500",
+          icon: "bg-[#EDF5F0] text-[#397B62] border-[#D9E9DE]",
+          dot: "bg-[#397B62]",
           label: "Task completed",
         }
       : {
           Icon: ListTodo,
-          icon: "bg-amber-50 text-amber-700 ring-amber-100",
-          dot: "bg-amber-500",
+          icon: "bg-[#F8F2E7] text-[#A77B32] border-[#EEE3CA]",
+          dot: "bg-[#A77B32]",
           label: "Task",
         };
   }
@@ -70,8 +71,8 @@ function getActivityStyle(activity: ActivityItem) {
   if (activity.type === "file") {
     return {
       Icon: Upload,
-      icon: "bg-violet-50 text-violet-700 ring-violet-100",
-      dot: "bg-violet-500",
+      icon: "bg-[#F1EFF8] text-[#7665A2] border-[#E5E0F1]",
+      dot: "bg-[#8876B3]",
       label: "File",
     };
   }
@@ -79,8 +80,8 @@ function getActivityStyle(activity: ActivityItem) {
   if (activity.type === "deliverable") {
     return {
       Icon: FileText,
-      icon: "bg-indigo-50 text-indigo-700 ring-indigo-100",
-      dot: "bg-indigo-500",
+      icon: "bg-[#EEF3F6] text-[#587F9B] border-[#DCE7ED]",
+      dot: "bg-[#587F9B]",
       label: "Deliverable",
     };
   }
@@ -88,8 +89,8 @@ function getActivityStyle(activity: ActivityItem) {
   if (activity.type === "project") {
     return {
       Icon: BriefcaseBusiness,
-      icon: "bg-sky-50 text-sky-700 ring-sky-100",
-      dot: "bg-sky-500",
+      icon: "bg-[#EAF4F1] text-[#438F80] border-[#D7E9E2]",
+      dot: "bg-[#5FB3A2]",
       label: "Project",
     };
   }
@@ -97,8 +98,8 @@ function getActivityStyle(activity: ActivityItem) {
   if (activity.type === "milestone") {
     return {
       Icon: Milestone,
-      icon: "bg-orange-50 text-orange-700 ring-orange-100",
-      dot: "bg-orange-500",
+      icon: "bg-[#F8F2E7] text-[#A77B32] border-[#EEE3CA]",
+      dot: "bg-[#A77B32]",
       label: "Milestone",
     };
   }
@@ -106,16 +107,16 @@ function getActivityStyle(activity: ActivityItem) {
   if (activity.type === "system") {
     return {
       Icon: Bell,
-      icon: "bg-neutral-100 text-neutral-700 ring-neutral-200",
-      dot: "bg-neutral-500",
+      icon: "bg-[#F4F2EE] text-[#667085] border-[#E9E6E0]",
+      dot: "bg-[#98A2B3]",
       label: "System",
     };
   }
 
   return {
     Icon: FolderOpen,
-    icon: "bg-neutral-100 text-neutral-700 ring-neutral-200",
-    dot: "bg-neutral-500",
+    icon: "bg-[#F4F2EE] text-[#667085] border-[#E9E6E0]",
+    dot: "bg-[#98A2B3]",
     label: "Workspace",
   };
 }
@@ -192,6 +193,62 @@ function formatDate(value: string) {
   });
 }
 
+function ActivityLoading() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-[#E9E6E0] bg-[#FAF9F7] px-5 py-12 text-center"
+    >
+      <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#E9E6E0] bg-white text-[#5FB3A2]">
+        <LoaderCircle size={19} className="animate-spin" />
+      </div>
+
+      <p className="mt-4 text-[13px] font-semibold text-[#0F172A]">
+        Loading activity
+      </p>
+      <p className="mt-1 text-[11px] text-[#98A2B3]">
+        Gathering the latest workspace updates...
+      </p>
+
+      <div className="mt-7 w-full max-w-lg space-y-3">
+        {[1, 2, 3].map((item) => (
+          <div
+            key={item}
+            className="flex animate-pulse items-center gap-3 rounded-xl border border-[#E9E6E0] bg-white p-4"
+          >
+            <div className="h-9 w-9 shrink-0 rounded-xl bg-[#F1F3F1]" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="h-2.5 w-3/5 rounded-full bg-[#F1F3F1]" />
+              <div className="h-2 w-2/5 rounded-full bg-[#F1F3F1]" />
+            </div>
+            <div className="h-2 w-10 rounded-full bg-[#F1F3F1]" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ActivityEmptyState() {
+  return (
+    <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-[#DEDCD5] bg-[#FAF9F7] px-5 py-12 text-center">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#E9E6E0] bg-white text-[#98A2B3]">
+        <Activity size={23} strokeWidth={1.5} />
+      </div>
+
+      <h3 className="mt-4 text-[13px] font-semibold text-[#0F172A]">
+        No activity yet
+      </h3>
+
+      <p className="mt-2 max-w-xs text-[11px] leading-6 text-[#667085]">
+        Workspace updates will appear here as tasks progress, files are shared,
+        and projects move forward.
+      </p>
+    </div>
+  );
+}
+
 export const ActivityTimeline = ({
   activities,
   loading,
@@ -199,61 +256,9 @@ export const ActivityTimeline = ({
   activities: ActivityItem[];
   loading: boolean;
 }) => {
-  if (loading) {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-neutral-100 bg-neutral-50/60 px-5 text-center"
-      >
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-neutral-200 bg-white text-neutral-700 shadow-sm">
-          <LoaderCircle size={21} className="animate-spin" />
-        </div>
+  if (loading) return <ActivityLoading />;
 
-        <p className="mt-4 text-sm font-semibold text-neutral-800">
-          Loading activity
-        </p>
-        <p className="mt-1 text-xs text-neutral-500">
-          Gathering the latest workspace updates...
-        </p>
-
-        <div className="mt-6 w-full max-w-md space-y-3">
-          {[1, 2, 3].map((item) => (
-            <div
-              key={item}
-              className="flex animate-pulse items-center gap-3 rounded-xl border border-neutral-100 bg-white p-3"
-            >
-              <div className="h-9 w-9 shrink-0 rounded-xl bg-neutral-100" />
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="h-2.5 w-3/5 rounded-full bg-neutral-100" />
-                <div className="h-2 w-2/5 rounded-full bg-neutral-100" />
-              </div>
-              <div className="h-2 w-10 rounded-full bg-neutral-100" />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (activities.length === 0) {
-    return (
-      <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-200 bg-neutral-50/60 px-5 py-12 text-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-neutral-200 bg-white text-neutral-500 shadow-sm">
-          <Activity size={24} strokeWidth={1.6} />
-        </div>
-
-        <h3 className="mt-4 text-sm font-semibold text-neutral-900">
-          No activity yet
-        </h3>
-
-        <p className="mt-2 max-w-xs text-xs leading-6 text-neutral-500">
-          Workspace updates will appear here as tasks progress, files are
-          shared, and projects move forward.
-        </p>
-      </div>
-    );
-  }
+  if (activities.length === 0) return <ActivityEmptyState />;
 
   const groups = activities.reduce<Record<string, ActivityItem[]>>(
     (result, activity) => {
@@ -265,49 +270,53 @@ export const ActivityTimeline = ({
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-9">
       {Object.entries(groups).map(([dateLabel, items]) => (
         <section key={dateLabel} aria-label={`${dateLabel} activity`}>
+          {/* Date heading */}
           <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-500 shadow-sm">
-              <Clock3 size={14} />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E9E6E0] bg-[#F8F7F4] text-[#667085]">
+              <CalendarDaysIcon />
             </div>
 
             <div className="min-w-0">
-              <h2 className="text-xs font-semibold text-neutral-900">
+              <h2 className="text-[12px] font-semibold text-[#0F172A]">
                 {dateLabel}
               </h2>
-              <p className="mt-0.5 text-[10px] text-neutral-400">
+              <p className="mt-0.5 text-[10px] text-[#98A2B3]">
                 {items.length} {items.length === 1 ? "event" : "events"}
               </p>
             </div>
 
-            <div className="h-px flex-1 bg-neutral-100" />
+            <div className="h-px flex-1 bg-[#E9E6E0]" />
           </div>
 
-          <div className="relative ml-4 border-l border-neutral-200">
+          {/* Events */}
+          <div className="relative ml-[17px] border-l border-[#E9E6E0] pl-5 sm:ml-[18px] sm:pl-7">
             <div className="space-y-2">
-              {items.map((item, index) => {
+              {items.map((item) => {
                 const style = getActivityStyle(item);
                 const Icon = style.Icon;
                 const actorName = getActorName(item);
                 const isLinked = Boolean(item.href);
 
                 const content = (
-                  <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
+                  <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+                    {/* Event icon */}
                     <div
-                      className={`relative z-10 -ml-[17px] mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ring-4 ring-white transition duration-200 sm:h-9 sm:w-9 sm:-ml-[18px] ${style.icon}`}
+                      className={`relative z-10 -ml-[42px] mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ring-[5px] ring-white transition duration-200 sm:-ml-[51px] sm:h-9 sm:w-9 ${style.icon}`}
                     >
                       <Icon size={15} strokeWidth={1.8} />
                     </div>
 
-                    <div className="min-w-0 flex-1 pb-1 pt-0.5">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <p className="break-words text-[13px] font-semibold leading-5 text-neutral-900">
+                    {/* Event information */}
+                    <div className="min-w-0 flex-1 pb-0.5">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                        <p className="break-words text-[12px] font-semibold leading-5 text-[#0F172A] sm:text-[13px]">
                           {item.title}
                         </p>
 
-                        <span className="inline-flex items-center gap-1 rounded-md bg-neutral-100/80 px-1.5 py-0.5 text-[9px] font-medium text-neutral-500">
+                        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E9E6E0] bg-[#F8F7F4] px-2 py-1 text-[9px] font-semibold text-[#667085]">
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${style.dot}`}
                           />
@@ -316,11 +325,12 @@ export const ActivityTimeline = ({
                       </div>
 
                       {item.description && (
-                        <p className="mt-1 max-w-3xl break-words text-xs leading-5 text-neutral-500">
+                        <p className="mt-1.5 max-w-3xl break-words text-[11px] leading-[1.7] text-[#667085]">
                           {item.description}
                         </p>
                       )}
 
+                      {/* Event metadata */}
                       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
                         <div className="inline-flex min-w-0 items-center gap-2">
                           {item.actor?.image ? (
@@ -329,24 +339,24 @@ export const ActivityTimeline = ({
                               src={item.actor.image}
                               alt=""
                               loading="lazy"
-                              className="h-6 w-6 shrink-0 rounded-full border border-neutral-200 object-cover"
+                              className="h-6 w-6 shrink-0 rounded-full border border-[#E9E6E0] object-cover"
                             />
                           ) : (
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-neutral-50 text-[9px] font-semibold text-neutral-600">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#E9E6E0] bg-[#F8F7F4] text-[9px] font-semibold text-[#667085]">
                               {getInitials(item)}
                             </span>
                           )}
 
-                          <span className="max-w-40 truncate text-[10px] font-medium text-neutral-600">
+                          <span className="max-w-40 truncate text-[10px] font-medium text-[#667085]">
                             {actorName}
                           </span>
                         </div>
 
                         {item.project?.title && (
-                          <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-neutral-100 bg-neutral-50 px-2 py-1 text-[10px] text-neutral-500">
+                          <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[#E9E6E0] bg-[#FAF9F7] px-2 py-1 text-[9px] font-medium text-[#667085]">
                             <BriefcaseBusiness
                               size={11}
-                              className="shrink-0 text-neutral-400"
+                              className="shrink-0 text-[#98A2B3]"
                             />
                             <span className="max-w-44 truncate">
                               {item.project.title}
@@ -355,10 +365,10 @@ export const ActivityTimeline = ({
                         )}
 
                         {item.task?.title && (
-                          <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-neutral-100 bg-neutral-50 px-2 py-1 text-[10px] text-neutral-500">
+                          <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[#E9E6E0] bg-[#FAF9F7] px-2 py-1 text-[9px] font-medium text-[#667085]">
                             <ListTodo
                               size={11}
-                              className="shrink-0 text-neutral-400"
+                              className="shrink-0 text-[#98A2B3]"
                             />
                             <span className="max-w-44 truncate">
                               {item.task.title}
@@ -368,15 +378,16 @@ export const ActivityTimeline = ({
                       </div>
                     </div>
 
+                    {/* Timestamp */}
                     <div className="flex shrink-0 flex-col items-end gap-1 pt-1">
                       <time
                         dateTime={item.createdAt}
-                        className="text-[10px] font-medium tabular-nums text-neutral-500"
+                        className="text-[10px] font-semibold tabular-nums text-[#667085]"
                       >
                         {formatTime(item.createdAt)}
                       </time>
 
-                      <span className="hidden text-[10px] text-neutral-400 sm:block">
+                      <span className="hidden text-[9px] text-[#98A2B3] sm:block">
                         {formatDate(item.createdAt)}
                       </span>
 
@@ -384,7 +395,7 @@ export const ActivityTimeline = ({
                         <ArrowUpRight
                           size={14}
                           aria-hidden="true"
-                          className="mt-1 text-neutral-300 transition group-hover:text-neutral-700"
+                          className="mt-1 text-[#B8C0C9] transition-colors group-hover:text-[#438F80]"
                         />
                       )}
                     </div>
@@ -397,12 +408,12 @@ export const ActivityTimeline = ({
                       <a
                         href={item.href}
                         aria-label={`${item.title} — view details`}
-                        className="group block rounded-2xl border border-transparent py-3 pl-0 pr-2 transition duration-200 hover:border-neutral-200 hover:bg-neutral-50/80 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 sm:py-4 sm:pl-1 sm:pr-4"
+                        className="group block rounded-xl border border-transparent px-3 py-3 transition duration-200 hover:border-[#E9E6E0] hover:bg-[#FAF9F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5FB3A2] focus-visible:ring-offset-2 sm:px-4 sm:py-4"
                       >
                         {content}
                       </a>
                     ) : (
-                      <div className="rounded-2xl border border-transparent py-3 pl-0 pr-2 sm:py-4 sm:pl-1 sm:pr-4">
+                      <div className="rounded-xl border border-transparent px-3 py-3 sm:px-4 sm:py-4">
                         {content}
                       </div>
                     )}
@@ -413,13 +424,10 @@ export const ActivityTimeline = ({
           </div>
         </section>
       ))}
-
-      <div className="flex items-center justify-center gap-2 border-t border-neutral-100 pt-5 text-[10px] text-neutral-400">
-        <Layers3 size={13} />
-        <span>
-          Showing {activities.length} {activities.length === 1 ? "event" : "events"} in this view
-        </span>
-      </div>
     </div>
   );
 };
+
+function CalendarDaysIcon() {
+  return <Clock3 size={15} strokeWidth={1.7} />;
+}
